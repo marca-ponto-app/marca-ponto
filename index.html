@@ -449,7 +449,7 @@ function logoCabecalhoHTML(subtitulo){const logo=logoEmpresa();
 function atualizarTopo(){const _pu=$("papelUsuario");if(_pu){_pu.value=souPatrao()?"patrao":(DB.papel||"encarregado");}const img=$("logoTopo"),nome=$("empresaTopo");if(!img)return;
  const logo=logoEmpresa();img.src=logo||"logo.png";
  img.alt=logo?"Logo de "+(DB.empresa.nome||"empresa"):"Marca Ponto";
- if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v84<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
+ if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v85<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
 
 /* ===== Regras de diária ===== */
 const TIPOS={inteiro:{rotulo:"Dia inteiro",valor:1,classe:"ok"},
@@ -941,8 +941,12 @@ function gerarResumo(ini,fim,totDiarias,totLiquido){
   L.push(linha);}
  L.push("");
  if(metros)L.push("Produção total da semana: "+metros.toLocaleString("pt-BR")+" m");const gs=gastosSemana(ini);if(gs.length){L.push("");L.push("Gastos da semana:");gs.forEach(g=>L.push("- "+fmtData(g.data)+" "+g.tipo+": "+moeda(g.valor)+(g.obs?" ("+g.obs+")":"")));L.push("Total de gastos: "+moeda(gs.reduce((s,g)=>s+num(g.valor),0)));}
+ const coms=(typeof comissaoAberta!=="undefined"&&comissaoAberta&&DB.comissao&&DB.comissao.itens)?DB.comissao.itens.filter(it=>it.data>=ini&&it.data<=fim):[];
+ if(coms.length){L.push("");L.push("🔒 Comissões da semana:");coms.forEach(it=>L.push("- "+fmtData(it.data)+": "+moeda(it.valor)+(it.descricao?" ("+it.descricao+")":"")));
+  L.push("Total de comissões: "+moeda(coms.reduce((a,it)=>a+num(it.valor),0)));}
  L.push("Diárias da semana: "+String(totDiarias).replace(".",","));
  L.push("*Total a pagar à turma: "+moeda(totLiquido)+"*");
+ if(coms.length)L.push("*Total geral (turma + comissões): "+moeda(totLiquido+coms.reduce((a,it)=>a+num(it.valor),0))+"*");
  L.push("");L.push("Colaboradores:");
  DB.colaboradores.forEach(c=>{const f=fechamento(c,ini);
   L.push("• "+c.nome+": "+String(f.diarias).replace(".",",")+" diárias · ⏱️ "+fmtHoras(horasEntre(c.id,ini,fim))+" trabalhadas — "+moeda(f.liquido));
@@ -1028,7 +1032,7 @@ function abrirComissao(){const pin=$("pinComissao").value.trim();
  if(pin.length<4)return aviso("PIN com pelo menos 4 números.",true);
  if(!DB.comissao.pinHash){DB.comissao.pinHash=hashPin(pin);salvar("comissao_pin");comissaoEnviar();}
  else if(DB.comissao.pinHash!==hashPin(pin))return aviso("PIN errado.",true);
- comissaoAberta=true;renderComissao();aviso("Área da comissão aberta.");}
+ comissaoAberta=true;renderComissao();renderSemana();aviso("Área da comissão aberta. Ela entra no resumo.");}
 function salvarComissao(){const valor=num($("comValor").value);
  if(valor<=0)return aviso("Escreva o valor da comissão.",true);
  DB.comissao.itens.push({id:uid(),data:$("comData").value||hojeISO(),valor,descricao:$("comDesc").value.trim()});
