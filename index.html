@@ -261,7 +261,7 @@ html,body{overscroll-behavior-y:none}
    <div>
     <div class="card">
      <h3>🔒 Comissão (área restrita)</h3>
-     <p class="muted">Só o encarregado e o dono veem. Protegida por PIN.</p>
+     <p class="muted">Privada da sua conta, protegida por PIN: o patrão não precisa passar o PIN pro encarregado, e a comissão dele não vai pro aparelho do encarregado.</p>
      <div id="comissaoBox"></div>
     </div>
 
@@ -385,7 +385,7 @@ function nuvemStatus(t){try{localStorage.setItem("mp_sync",t);}catch(e){}
 async function nuvemEnviar(){
  const s=nuvemSessao();if(!s||!s.token){nuvemStatus("☁️ Sem login na nuvem — entre de novo para sincronizar");return false;}
 
- const copia=Object.assign({},DB);delete copia.conta;
+ const copia=Object.assign({},DB);delete copia.conta;delete copia.comissao;
  try{const r=await nuvemFetch(NUVEM_URL+"/rest/v1/mp_dados",{method:"POST",
   headers:{"Content-Type":"application/json","Prefer":"resolution=merge-duplicates"},
   body:JSON.stringify({user_id:donoDados(),dados:copia,atualizado_em:new Date().toISOString()})});
@@ -404,7 +404,7 @@ async function nuvemPuxar(){
    (DB.marcacoes?Object.keys(DB.marcacoes).length:0);
   const localMaisNovo=DB.atualizadoEm&&(!nuvem||!nuvem.atualizadoEm||DB.atualizadoEm>nuvem.atualizadoEm);
   if(nuvem&&nuvem.colaboradores&&((contaL===0&&contaN>0)||(contaN>=contaL&&!localMaisNovo))){
-   const conta=DB.conta;DB=Object.assign(vazio(),linhas[0].dados);DB.conta=conta;if(souPatrao())DB.papel="patrao";
+   const conta=DB.conta,comLocal=DB.comissao;DB=Object.assign(vazio(),linhas[0].dados);DB.conta=conta;DB.comissao=comLocal||DB.comissao;if(souPatrao())DB.papel="patrao";
    localStorage.setItem(CHAVE,JSON.stringify(DB));
    atualizarTopo();renderHoje();renderColaboradores();
   }else await nuvemEnviar();
@@ -449,7 +449,7 @@ function logoCabecalhoHTML(subtitulo){const logo=logoEmpresa();
 function atualizarTopo(){const _pu=$("papelUsuario");if(_pu){_pu.value=souPatrao()?"patrao":(DB.papel||"encarregado");}const img=$("logoTopo"),nome=$("empresaTopo");if(!img)return;
  const logo=logoEmpresa();img.src=logo||"logo.png";
  img.alt=logo?"Logo de "+(DB.empresa.nome||"empresa"):"Marca Ponto";
- if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v83<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
+ if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v84<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
 
 /* ===== Regras de diária ===== */
 const TIPOS={inteiro:{rotulo:"Dia inteiro",valor:1,classe:"ok"},
@@ -997,6 +997,15 @@ function copiarLinkApp(){const link=location.origin+location.pathname;
  if(navigator.clipboard)navigator.clipboard.writeText(link).then(()=>aviso("Link copiado! Cole na conversa com a sua Muse. 🤖"));
  else aviso("Link do aplicativo: "+link);}
 let comissaoAberta=false;
+async function comissaoEnviar(){const s=nuvemSessao();if(!s||!s.token)return;
+ try{await nuvemFetch(NUVEM_URL+"/rest/v1/mp_comissao",{method:"POST",headers:{"Content-Type":"application/json","Prefer":"resolution=merge-duplicates"},body:JSON.stringify({criado_por:s.uid,empresa_dono:donoDados(),dados:DB.comissao,atualizado_em:new Date().toISOString()})});}catch(e){}}
+async function comissaoPuxar(){const s=nuvemSessao();if(!s||!s.token)return;
+ try{const r=await nuvemFetch(NUVEM_URL+"/rest/v1/mp_comissao?select=dados&criado_por=eq."+s.uid,{});
+  const linhas=await r.json();
+  if(Array.isArray(linhas)&&linhas[0]&&linhas[0].dados){DB.comissao=Object.assign({pinHash:"",itens:[]},linhas[0].dados);
+   localStorage.setItem(CHAVE,JSON.stringify(DB));if($("comissaoBox"))renderComissao();}
+  else if(DB.comissao&&(DB.comissao.pinHash||(DB.comissao.itens||[]).length))comissaoEnviar();
+ }catch(e){}}
 function hashPin(pin){let h=0;for(const ch of pin)h=(h*31+ch.charCodeAt(0))>>>0;return String(h);}
 function renderComissao(){const box=$("comissaoBox");
  if(!comissaoAberta){box.innerHTML=`
@@ -1017,14 +1026,14 @@ function renderComissao(){const box=$("comissaoBox");
  <button class="claro" onclick="comissaoAberta=false;renderComissao()">Fechar área</button></div>`;}
 function abrirComissao(){const pin=$("pinComissao").value.trim();
  if(pin.length<4)return aviso("PIN com pelo menos 4 números.",true);
- if(!DB.comissao.pinHash){DB.comissao.pinHash=hashPin(pin);salvar("comissao_pin");}
+ if(!DB.comissao.pinHash){DB.comissao.pinHash=hashPin(pin);salvar("comissao_pin");comissaoEnviar();}
  else if(DB.comissao.pinHash!==hashPin(pin))return aviso("PIN errado.",true);
  comissaoAberta=true;renderComissao();aviso("Área da comissão aberta.");}
 function salvarComissao(){const valor=num($("comValor").value);
  if(valor<=0)return aviso("Escreva o valor da comissão.",true);
  DB.comissao.itens.push({id:uid(),data:$("comData").value||hojeISO(),valor,descricao:$("comDesc").value.trim()});
- salvar("comissao");renderComissao();aviso("Comissão lançada.");}
-function apagarComissao(id){DB.comissao.itens=DB.comissao.itens.filter(i=>i.id!==id);salvar("comissao_apagar");renderComissao();}
+ salvar("comissao");comissaoEnviar();renderComissao();aviso("Comissão lançada.");}
+function apagarComissao(id){DB.comissao.itens=DB.comissao.itens.filter(i=>i.id!==id);salvar("comissao_apagar");comissaoEnviar();renderComissao();}
 function exportarBackup(){const copia=JSON.parse(JSON.stringify(DB));
  if(copia.conta){delete copia.conta.senha;delete copia.conta.hash;delete copia.conta.salt;}
  const blob=new Blob([JSON.stringify(copia,null,2)],{type:"application/json"});
@@ -1087,7 +1096,7 @@ function processarPedidoMuse(){try{
  renderColaboradores();renderHoje();fichaAtual=novo.id;renderFicha(novo.id);
  aviso("✅ Muse cadastrou: "+nome+" ("+novo.funcao+").");
 }catch(e){}}
-setTimeout(processarPedidoMuse,600);
+setTimeout(processarPedidoMuse,600);setTimeout(comissaoPuxar,1200);
 setTimeout(()=>{const cp=new URLSearchParams(location.search).get("convitePatrao");const s=nuvemSessao();
  if(cp&&s&&s.token){history.replaceState(null,"",location.pathname);
   resgatarConvitePatrao(cp).then(()=>{atualizarTopo();renderHoje();renderColaboradores();});}},900);
