@@ -205,11 +205,16 @@ html,body{overscroll-behavior-y:none}
 
  <section class="tela" id="tela-semana">
   <div class="card">
-   <h2>🧾 Fechamento da semana</h2>
+   <h2 id="tituloFechamento">🧾 Fechamento da semana</h2>
+   <div class="linha" style="margin-bottom:10px">
+    <button class="claro" id="perSemana" onclick="mudarPeriodoResumo('semana')">Semana</button>
+    <button class="claro" id="perQuinzena" onclick="mudarPeriodoResumo('quinzena')">Quinzena</button>
+    <button class="claro" id="perMes" onclick="mudarPeriodoResumo('mes')">Mês</button>
+   </div>
    <div class="linha">
-    <button class="claro" onclick="mudarSemana(-1)">◀ Semana anterior</button>
+    <button class="claro" onclick="mudarSemana(-1)">◀ Anterior</button>
     <div style="text-align:center;font-weight:700;align-self:center" id="rotuloSemana"></div>
-    <button class="claro" onclick="mudarSemana(1)">Próxima semana ▶</button>
+    <button class="claro" onclick="mudarSemana(1)">Próximo ▶</button>
    </div>
   </div>
   <div id="fechamentoBox"></div>
@@ -451,7 +456,7 @@ function logoCabecalhoHTML(subtitulo){const logo=logoEmpresa();
 function atualizarTopo(){const _pu=$("papelUsuario");if(_pu){_pu.value=souPatrao()?"patrao":(DB.papel||"encarregado");}const img=$("logoTopo"),nome=$("empresaTopo");if(!img)return;
  const logo=logoEmpresa();img.src=logo||"logo.png";
  img.alt=logo?"Logo de "+(DB.empresa.nome||"empresa"):"Marca Ponto";
- if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v92<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
+ if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v93<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
 
 /* ===== Regras de diária ===== */
 const TIPOS={inteiro:{rotulo:"Dia inteiro",valor:1,classe:"ok"},
@@ -484,7 +489,16 @@ function fechamento(c,ini){const fim=addDias(ini,6);const diarias=diariasEntre(c
   liquido:bruto-totalVales-descontoMarmita};}
 
 /* ===== Navegação / papel ===== */
-let semanaAtual=segundaDe(hojeISO()),fichaAtual=null;
+let semanaAtual=segundaDe(hojeISO()),fichaAtual=null,periodoResumo="semana";
+function mudarPeriodoResumo(p){periodoResumo=p;renderSemana();}
+function periodoAtual(){if(periodoResumo==="quinzena")return{ini:semanaAtual,fim:addDias(semanaAtual,13),rotulo:"quinzena",titulo:"Fechamento da quinzena"};
+ if(periodoResumo==="mes"){const[a,m]=semanaAtual.split("-").map(Number);const ini=semanaAtual.slice(0,8)+"01";const fim=new Date(a,m,0).toISOString().slice(0,10);return{ini,fim,rotulo:"mês",titulo:"Fechamento do mês"};}
+ return{ini:semanaAtual,fim:addDias(semanaAtual,6),rotulo:"semana",titulo:"Fechamento da semana"};}
+function fechamentoPeriodo(c,ini,fim){const diarias=diariasEntre(c.id,ini,fim);const bruto=diarias*num(c.diaria);
+ const vales=valesEntre(c.id,ini,fim);const totalVales=vales.reduce((x,v)=>x+num(v.valor),0);
+ let marmitas=0,faltas=0,descontoMarmita=0;for(let d=ini;d<=fim;d=addDias(d,1)){const mm=marcacao(c.id,d);
+  if(mm&&mm.marmita){marmitas++;descontoMarmita+=mm.marmitaValor!=null?num(mm.marmitaValor):num(DB.empresa.valorMarmita);}if(mm&&mm.tipo==="falta")faltas++;}
+ return{ini,fim,diarias,bruto,vales,totalVales,marmitas,faltas,descontoMarmita,liquido:bruto-totalVales-descontoMarmita};}
 function abrirTela(nome,btn){document.querySelectorAll(".tela").forEach(t=>t.classList.remove("ativa"));
  $("tela-"+nome).classList.add("ativa");
  document.querySelectorAll("nav.abas button").forEach(b=>b.classList.toggle("ativa",b.dataset.tela===nome));
@@ -882,19 +896,22 @@ function apagarFotoRecibo(id,i){const r=DB.recibos[id+"|"+semanaAtual];
 </script>
 <script>
 /* ===== Semana, fechamento e resumo da obra ===== */
-function mudarSemana(n){semanaAtual=addDias(semanaAtual,7*n);
+function mudarSemana(n){if(periodoResumo==="mes"){const[a,m]=semanaAtual.split("-").map(Number);const d=new Date(a,m-1+n,1);semanaAtual=segundaDe(d.toISOString().slice(0,10));}
+ else semanaAtual=addDias(semanaAtual,(periodoResumo==="quinzena"?14:7)*n);
  if($("tela-semana").classList.contains("ativa"))renderSemana();
  if($("tela-colaboradores").classList.contains("ativa"))renderColaboradores();}
-function renderSemana(){const ini=semanaAtual,fim=addDias(ini,6);
+function renderSemana(){const per=periodoAtual(),ini=per.ini,fim=per.fim;
+ $("tituloFechamento").textContent="🧾 "+per.titulo;
+ ["semana","quinzena","mes"].forEach(x=>{const b=$("per"+x[0].toUpperCase()+x.slice(1));if(b){b.style.background=x===periodoResumo?"#0b3d91":"";b.style.color=x===periodoResumo?"#fff":"";}});
  $("rotuloSemana").textContent=fmtData(ini)+" a "+fmtData(fim);
  let totDiarias=0,totLiquido=0,totVales=0,totMarmitas=0;
- const linhas=DB.colaboradores.map(c=>{const f=fechamento(c,ini);
-  totDiarias+=f.diarias;totLiquido+=f.liquido;totVales+=f.totalVales;const diasM=[];for(let i=0;i<7;i++){const d=addDias(ini,i);const m=DB.marcacoes[c.id+"|"+d];if(m&&m.marmita)diasM.push(fmtData(d).slice(0,5));}totMarmitas+=diasM.length;
+ const linhas=DB.colaboradores.map(c=>{const f=fechamentoPeriodo(c,ini,fim);
+  totDiarias+=f.diarias;totLiquido+=f.liquido;totVales+=f.totalVales;const diasM=[];for(let d=ini;d<=fim;d=addDias(d,1)){const m=DB.marcacoes[c.id+"|"+d];if(m&&m.marmita)diasM.push(fmtData(d).slice(0,5));}totMarmitas+=diasM.length;
   return`<tr><td><b>${esc(c.nome)}</b><br><span class="muted">${esc(c.funcao||"")}</span></td>
    <td>${String(f.diarias).replace(".",",")}</td><td>⏱️ ${fmtHoras(horasEntre(c.id,ini,fim))}</td><td>${moeda(f.bruto)}</td>
    <td>${f.totalVales?"− "+moeda(f.totalVales):"—"}</td><td>${diasM.length?"🍱 "+diasM.length+"<br><span class=\"muted\">"+diasM.join(", ")+"</span>":"—"}</td><td><b>${moeda(f.liquido)}</b></td>
    <td><button class="ouro pequeno" onclick="fichaAtual='${c.id}';abrirRecibo('${c.id}')">Recibo</button></td></tr>`;}).join("");
- $("fechamentoBox").innerHTML=`<div class="resumo"><b>Totais da semana</b><div class="nums" style="margin-top:8px">
+ $("fechamentoBox").innerHTML=`<div class="resumo"><b>Totais do período (${per.rotulo})</b><div class="nums" style="margin-top:8px">
    <div class="num"><span>Colaboradores</span><b>${DB.colaboradores.length}</b></div>
    <div class="num"><span>Diárias</span><b>${String(totDiarias).replace(".",",")}</b></div>
    <div class="num"><span>Vales</span><b>${moeda(totVales)}</b></div>
@@ -903,7 +920,7 @@ function renderSemana(){const ini=semanaAtual,fim=addDias(ini,6);
    <tr><th>Colaborador</th><th>Diárias</th><th>Horas</th><th>Bruto</th><th>Vale</th><th>Marmita</th><th>A receber</th><th></th></tr>${linhas}</table></div>`
    :`<p class="muted">Cadastre colaboradores para fechar a semana.</p>`}</div>`;
  renderGastos();$("resumoObra").value=gerarResumo(ini,fim,totDiarias,totLiquido);
- $("resumoLogoBox").innerHTML=logoCabecalhoHTML("Resumo da obra — semana de "+fmtData(ini)+" a "+fmtData(fim));
+ $("resumoLogoBox").innerHTML=logoCabecalhoHTML("Resumo da obra — "+per.rotulo+" de "+fmtData(ini)+" a "+fmtData(fim));
  $("resumoMarcaDagua").src=logoEmpresa()||"logo.png";}
 function imprimirResumo(){$("areaImpressao").innerHTML=
  `<div class="documento-marca" style="font-family:system-ui,Arial,sans-serif;padding:8px;border:0">${marcaDaguaHTML()}${logoCabecalhoHTML("Resumo da obra")}
@@ -931,34 +948,34 @@ function apagarGasto(id){DB.gastos=(DB.gastos||[]).filter(g=>g.id!==id);
  salvar("gasto_apagar");renderSemana();}
 function gerarResumo(ini,fim,totDiarias,totLiquido){
  const L=[];L.push("*RESUMO DA OBRA — "+(DB.empresa.nome||"Marca Ponto")+"*");
- L.push("Semana de "+fmtData(ini)+" a "+fmtData(fim));
+ L.push((periodoResumo==="mes"?"Mês":periodoResumo==="quinzena"?"Quinzena":"Semana")+" de "+fmtData(ini)+" a "+fmtData(fim));
  if(DB.empresa.responsavel)L.push("Responsável: "+DB.empresa.responsavel);
  if(DB.empresa.encarregado)L.push("Encarregado: "+DB.empresa.encarregado);
  L.push("");
  let metros=0;
- for(let i=0;i<7;i++){const data=addDias(ini,i);const parada=DB.paradas[data];const prod=DB.producao[data];
+ for(let data=ini;data<=fim;data=addDias(data,1)){const parada=DB.paradas[data];const prod=DB.producao[data];
   const presentes=DB.colaboradores.filter(c=>{const m=marcacao(c.id,data);return m&&TIPOS[m.tipo].valor>0;}).length;
   const faltas=DB.colaboradores.filter(c=>{const m=marcacao(c.id,data);return m&&m.tipo==="falta";}).length;
   if(prod)metros+=num(prod.metros);
-  let linha=DIAS[i][0].toUpperCase()+DIAS[i].slice(1)+" "+fmtData(data)+": ";
+  let linha=fmtData(data)+": ";
   if(parada)linha+="sem produção ("+parada.motivo+(parada.hora?", a partir das "+parada.hora:"")+") — turma liberada";
   else linha+=presentes+" colaborador(es) trabalhando"+(faltas?", "+faltas+" falta(s)":"");
   if(prod&&num(prod.metros))linha+=" · produção "+num(prod.metros).toLocaleString("pt-BR")+" m"+(prod.servico?" ("+prod.servico+")":"");
   L.push(linha);}
  L.push("");
- if(metros)L.push("Produção total da semana: "+metros.toLocaleString("pt-BR")+" m");const gs=gastosSemana(ini);if(gs.length){L.push("");L.push("Gastos da semana:");gs.forEach(g=>L.push("- "+fmtData(g.data)+" "+g.tipo+": "+moeda(g.valor)+(g.obs?" ("+g.obs+")":"")));L.push("Total de gastos: "+moeda(gs.reduce((s,g)=>s+num(g.valor),0)));}
+ if(metros)L.push("Produção total do período: "+metros.toLocaleString("pt-BR")+" m");const gs=(DB.gastos||[]).filter(g=>g.data>=ini&&g.data<=fim);if(gs.length){L.push("");L.push("Gastos do período:");gs.forEach(g=>L.push("- "+fmtData(g.data)+" "+g.tipo+": "+moeda(g.valor)+(g.obs?" ("+g.obs+")":"")));L.push("Total de gastos: "+moeda(gs.reduce((s,g)=>s+num(g.valor),0)));}
  const coms=(typeof comissaoAberta!=="undefined"&&comissaoAberta&&DB.comissao&&DB.comissao.itens)?DB.comissao.itens.filter(it=>it.data>=ini&&it.data<=fim):[];
- if(coms.length){L.push("");L.push("💰 Comissões da semana:");coms.forEach(it=>L.push("- "+fmtData(it.data)+": "+moeda(it.valor)+(it.quem?" para "+it.quem:"")+(it.descricao?" ("+it.descricao+")":"")));
+ if(coms.length){L.push("");L.push("💰 Comissões do período:");coms.forEach(it=>L.push("- "+fmtData(it.data)+": "+moeda(it.valor)+(it.quem?" para "+it.quem:"")+(it.descricao?" ("+it.descricao+")":"")));
   L.push("Total de comissões: "+moeda(coms.reduce((a,it)=>a+num(it.valor),0)));}
- L.push("Diárias da semana: "+String(totDiarias).replace(".",","));
+ L.push("Diárias do período: "+String(totDiarias).replace(".",","));
  L.push("*Total a pagar à turma: "+moeda(totLiquido)+"*");
  if(coms.length)L.push("*Total geral (turma + comissões): "+moeda(totLiquido+coms.reduce((a,it)=>a+num(it.valor),0))+"*");
  L.push("");L.push("Colaboradores:");
- DB.colaboradores.forEach(c=>{const f=fechamento(c,ini);
+ DB.colaboradores.forEach(c=>{const f=fechamentoPeriodo(c,ini,fim);
   L.push("• "+c.nome+": "+String(f.diarias).replace(".",",")+" diárias · ⏱️ "+fmtHoras(horasEntre(c.id,ini,fim))+" trabalhadas — "+moeda(f.liquido));
-  for(let i=0;i<7;i++){const data=addDias(ini,i);const m=marcacao(c.id,data);
+  for(let data=ini;data<=fim;data=addDias(data,1)){const m=marcacao(c.id,data);
    if(m&&m.tipo==="falta")L.push("   Falta "+fmtData(data)+(m.motivo?" — "+m.motivo:""));}
-  const mar=[];for(let i=0;i<7;i++){const data=addDias(ini,i);const m=marcacao(c.id,data);
+  const mar=[];for(let data=ini;data<=fim;data=addDias(data,1)){const m=marcacao(c.id,data);
    if(m&&m.marmita)mar.push(fmtData(data));}
   if(mar.length)L.push("   🍱 Marmita: "+mar.length+" dia(s) ("+mar.join(", ")+")");});
  return L.join("\n");}
@@ -1019,7 +1036,7 @@ async function comissaoPuxar(){const s=nuvemSessao();if(!s||!s.token)return;
 function hashPin(pin){let h=0;for(const ch of pin)h=(h*31+ch.charCodeAt(0))>>>0;return String(h);}
 function renderComissao(){const box=$("comissaoBox");comissaoAberta=true;
  const ini=semanaAtual;let totDiarias=0,totLiquido=0,metros=0;
- DB.colaboradores.forEach(c=>{const f=fechamento(c,ini);totDiarias+=f.diarias;totLiquido+=f.liquido;});
+ DB.colaboradores.forEach(c=>{const f=fechamentoPeriodo(c,ini,fim);totDiarias+=f.diarias;totLiquido+=f.liquido;});
  for(let i=0;i<7;i++){const p=DB.producao[addDias(ini,i)];if(p)metros+=num(p.metros);}
  box.innerHTML=`<p class="muted">Semana de ${fmtData(ini)}: ${String(totDiarias).replace(".",",")} diárias · folha ${moeda(totLiquido)} · produção ${metros.toLocaleString("pt-BR")} m</p>
  ${DB.comissao.itens.length?DB.comissao.itens.map(it=>`<p>${fmtData(it.data)} — <b>${moeda(it.valor)}</b>${it.quem?" para <b>"+esc(it.quem)+"</b>":""} ${esc(it.descricao||"")}
