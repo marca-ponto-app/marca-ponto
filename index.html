@@ -470,7 +470,7 @@ function logoCabecalhoHTML(subtitulo){const logo=logoEmpresa();
 function atualizarTopo(){const _pu=$("papelUsuario");if(_pu){_pu.value=souPatrao()?"patrao":(DB.papel||"encarregado");}const img=$("logoTopo"),nome=$("empresaTopo");if(!img)return;
  const logo=logoEmpresa();img.src=logo||"logo.png";
  img.alt=logo?"Logo de "+(DB.empresa.nome||"empresa"):"Marca Ponto";
- if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v115<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
+ if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v116<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
 
 /* ===== Regras de diária ===== */
 const TIPOS={inteiro:{rotulo:"Dia inteiro",valor:1,classe:"ok"},
@@ -951,10 +951,18 @@ function renderSemana(){const per=periodoAtual(),ini=per.ini,fim=per.fim;
    <div class="num"><span>Marmitas</span><b>🍱 ${totMarmitas}</b></div><div class="num"><span>Total a pagar</span><b>${moeda(totLiquido)}</b></div></div></div>
   <div class="card">${DB.colaboradores.length?`<div style="overflow:auto"><table>
    <tr><th>Colaborador</th><th>Diárias</th><th>Horas</th><th>Bruto</th><th>Vale</th><th>Marmita</th><th>A receber</th><th></th></tr>${linhas}</table></div>`
-   :`<p class="muted">Cadastre colaboradores para fechar a semana.</p>`}</div>`;
+   :`<p class="muted">Cadastre colaboradores para fechar a semana.</p>`}
+   ${(souPatrao()||DB.papel==="patrao")?`<button class="verde" style="margin-top:12px" onclick="confirmarPago()">✅ Confirmar pagamento deste período</button><p class="muted">Só o patrão confirma. Depois de pago, o resumo conta só as diárias novas, dali pra frente.</p>`:`<p class="muted" style="margin-top:12px">A confirmação de pagamento é feita pelo patrão.</p>`}
+   ${DB.empresa.pagoAte?`<p class="muted">Pago até ${fmtData(DB.empresa.pagoAte)}.</p>`:""}</div>`;
  renderGastos();$("resumoObra").value=gerarResumo(ini,fim,totDiarias,totLiquido);
  $("resumoLogoBox").innerHTML=logoCabecalhoHTML("Resumo da obra — "+per.rotulo+" de "+fmtData(ini)+" a "+fmtData(fim));
  $("resumoMarcaDagua").src=logoEmpresa()||"logo.png";}
+function confirmarPago(){const per=periodoAtual();
+ if(!confirm("Confirmar que o período de "+fmtData(per.ini)+" a "+fmtData(per.fim)+" foi PAGO?\n\nDepois disso o resumo conta só as diárias novas."))return;
+ DB.empresa.pagoAte=per.fim;const prox=addDias(per.fim,1);
+ const len=DB.empresa.pagamentoTurma==="mes"?30:DB.empresa.pagamentoTurma==="semana"?7:14;
+ DB.empresa.periodoIni=prox;DB.empresa.periodoFim=addDias(prox,len-1);DB.empresa.inicioFechamento=prox;
+ salvar("confirmar_pago");renderSemana();aviso("Pagamento confirmado. Novo período a partir de "+fmtData(prox)+".");}
 function imprimirResumo(){$("areaImpressao").innerHTML=
  `<div class="documento-marca" style="font-family:system-ui,Arial,sans-serif;padding:8px;border:0">${marcaDaguaHTML()}${logoCabecalhoHTML("Resumo da obra")}
  <pre style="white-space:pre-wrap;font:inherit;font-size:15px;line-height:1.5">${esc($("resumoObra").value)}</pre></div>`;
