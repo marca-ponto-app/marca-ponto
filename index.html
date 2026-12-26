@@ -197,8 +197,9 @@ html,body{overscroll-behavior-y:none}
    <div><label>Gasto</label><select id="gastoTipo" style="width:100%;padding:14px;font-size:17px;border-radius:10px">
     <option>Combustível</option><option>Material</option><option>Marmita</option><option>Hotel</option><option>Aluguel</option>
     <option>Transporte</option><option>Ferramenta</option><option>Outro</option></select></div>
-   <div><label>Quantidade</label><input type="number" step="1" min="0" id="gastoQtd" placeholder="Ex.: 4 marmitas"></div>
-   <div><label>Valor total (R$)</label><input type="number" step="0.01" min="0" id="gastoValor" placeholder="Ex.: 150"></div></div>
+   <div><label>Quantidade</label><input type="number" step="1" min="0" id="gastoQtd" oninput="calcGasto()" placeholder="Ex.: 4 marmitas"></div>
+   <div><label>Valor de cada um (R$)</label><input type="number" step="0.01" min="0" id="gastoValor" oninput="calcGasto()" placeholder="Ex.: 150"></div></div>
+   <p class="muted" id="gastoTotalCalc"></p>
    <label>O que foi o gasto? (escreva)</label><input id="gastoObs" placeholder="Ex.: 5 sacos de cimento / combustível para levar a turma">
    <button onclick="salvarGasto()" style="width:100%;margin-top:8px">Registrar gasto</button>
   </div>
@@ -460,7 +461,7 @@ function logoCabecalhoHTML(subtitulo){const logo=logoEmpresa();
 function atualizarTopo(){const _pu=$("papelUsuario");if(_pu){_pu.value=souPatrao()?"patrao":(DB.papel||"encarregado");}const img=$("logoTopo"),nome=$("empresaTopo");if(!img)return;
  const logo=logoEmpresa();img.src=logo||"logo.png";
  img.alt=logo?"Logo de "+(DB.empresa.nome||"empresa"):"Marca Ponto";
- if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v103<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
+ if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v104<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
 
 /* ===== Regras de diária ===== */
 const TIPOS={inteiro:{rotulo:"Dia inteiro",valor:1,classe:"ok"},
@@ -952,17 +953,19 @@ function gastosSemana(ini){const fim=addDias(ini,6);
 function renderGastos(){const ini=semanaAtual,gs=gastosSemana(ini);
  const tot=gs.reduce((s,g)=>s+num(g.valor),0);
  $("listaGastos").innerHTML=gs.length?gs.map(g=>
-  `<p>${fmtData(g.data)} — <b>${esc(g.tipo)}</b>${g.qtd?" — "+g.qtd+" un.":""} — <b>${moeda(g.valor)}</b>${g.obs?" — "+esc(g.obs):""}
+  `<p>${fmtData(g.data)} — <b>${esc(g.tipo)}</b>${g.qtd?" — "+g.qtd+" × "+moeda(g.valorUnit||g.valor/g.qtd):""} — <b>${moeda(g.valor)}</b>${g.obs?" — "+esc(g.obs):""}
    <button class="perigo pequeno" onclick="apagarGasto('${g.id}')">apagar</button></p>`).join("")+
   `<p><b>Total de gastos: ${moeda(tot)}</b></p>`
   :`<p class="muted">Nenhum gasto nesta semana.</p>`;
  if(!$("gastoData").value)$("gastoData").value=hojeISO();}
-function salvarGasto(){const valor=num($("gastoValor").value);
+function calcGasto(){const q=num($("gastoQtd").value),v=num($("gastoValor").value);
+ $("gastoTotalCalc").textContent=(q>1&&v>0)?"Total: "+q+" × "+moeda(v)+" = "+moeda(q*v):"";}
+function salvarGasto(){const qtd=num($("gastoQtd").value)||1;const valor=num($("gastoValor").value)*qtd;
  if(valor<=0)return aviso("Escreva o valor do gasto.",true);
  DB.gastos=DB.gastos||[];
  DB.gastos.push({id:uid(),data:$("gastoData").value||hojeISO(),tipo:$("gastoTipo").value,
-  valor,qtd:num($("gastoQtd").value)||null,obs:$("gastoObs").value.trim(),por:DB.empresa.encarregado||DB.papel});
- salvar("gasto");$("gastoValor").value="";$("gastoQtd").value="";$("gastoObs").value="";
+  valor,valorUnit:num($("gastoValor").value),qtd:qtd>1?qtd:null,obs:$("gastoObs").value.trim(),por:DB.empresa.encarregado||DB.papel});
+ salvar("gasto");$("gastoValor").value="";$("gastoQtd").value="";$("gastoObs").value="";calcGasto();
  renderSemana();aviso("Gasto registrado.");}
 function apagarGasto(id){DB.gastos=(DB.gastos||[]).filter(g=>g.id!==id);
  salvar("gasto_apagar");renderSemana();}
@@ -983,7 +986,7 @@ function gerarResumo(ini,fim,totDiarias,totLiquido){
   if(prod&&num(prod.metros))linha+=" · produção "+num(prod.metros).toLocaleString("pt-BR")+" m"+(prod.servico?" ("+prod.servico+")":"");
   L.push(linha);}
  L.push("");
- if(metros)L.push("Produção total do período: "+metros.toLocaleString("pt-BR")+" m");const gs=(DB.gastos||[]).filter(g=>g.data>=ini&&g.data<=fim);if(gs.length){L.push("");L.push("Gastos do período:");gs.forEach(g=>L.push("- "+fmtData(g.data)+" "+g.tipo+(g.qtd?" — "+g.qtd+" un.":"")+": "+moeda(g.valor)+(g.obs?" ("+g.obs+")":"")));L.push("Total de gastos: "+moeda(gs.reduce((s,g)=>s+num(g.valor),0)));}
+ if(metros)L.push("Produção total do período: "+metros.toLocaleString("pt-BR")+" m");const gs=(DB.gastos||[]).filter(g=>g.data>=ini&&g.data<=fim);if(gs.length){L.push("");L.push("Gastos do período:");gs.forEach(g=>L.push("- "+fmtData(g.data)+" "+g.tipo+(g.qtd?" — "+g.qtd+" × "+moeda(g.valorUnit||g.valor/g.qtd):"")+": "+moeda(g.valor)+(g.obs?" ("+g.obs+")":"")));L.push("Total de gastos: "+moeda(gs.reduce((s,g)=>s+num(g.valor),0)));}
  const coms=(typeof comissaoAberta!=="undefined"&&comissaoAberta&&DB.comissao&&DB.comissao.itens)?DB.comissao.itens.filter(it=>it.data>=ini&&it.data<=fim):[];
  if(coms.length){L.push("");L.push("💰 Comissões do período:");coms.forEach(it=>L.push("- "+fmtData(it.data)+": "+moeda(it.valor)+(it.quem?" para "+it.quem:"")+(it.descricao?" ("+it.descricao+")":"")));
   L.push("Total de comissões: "+moeda(coms.reduce((a,it)=>a+num(it.valor),0)));}
