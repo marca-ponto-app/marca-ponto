@@ -238,6 +238,8 @@ html,body{overscroll-behavior-y:none}
      <label>Nome da empresa</label><input id="empNome" placeholder="Ex.: Zé da Grama">
      <label>Responsável (patrão/dono)</label><input id="empResponsavel">
      <label>Encarregado (quem marca as diárias)</label><input id="empEncarregado">
+     <label>CPF ou CNPJ de quem paga (para o recibo)</label><input id="empDocumento" placeholder="Ex.: 00.000.000/0001-00">
+     <label>Cidade/UF do pagamento (para o recibo)</label><input id="empCidade" placeholder="Ex.: Sidrolândia/MS">
      <label>🍱 Valor da marmita cobrado do colaborador (R$) — deixe 0 se a empresa não cobra</label><input id="empMarmita" type="number" step="0.01" min="0" placeholder="0,00">
      <button onclick="salvarEmpresa()" style="width:100%">Salvar empresa</button>
      <h3 style="margin-top:18px">🖼️ Logo da empresa</h3>
@@ -417,7 +419,7 @@ function logoCabecalhoHTML(subtitulo){const logo=logoEmpresa();
 function atualizarTopo(){const img=$("logoTopo"),nome=$("empresaTopo");if(!img)return;
  const logo=logoEmpresa();img.src=logo||"logo.png";
  img.alt=logo?"Logo de "+(DB.empresa.nome||"empresa"):"Marca Ponto";
- if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v75<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
+ if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v76<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
 
 /* ===== Regras de diária ===== */
 const TIPOS={inteiro:{rotulo:"Dia inteiro",valor:1,classe:"ok"},
@@ -686,11 +688,13 @@ function abrirWhats(telefone,texto){const tel=String(telefone||"").replace(/\D/g
 function abrirRecibo(id){const c=DB.colaboradores.find(x=>x.id===id);const f=fechamento(c,semanaAtual);
  const chave=id+"|"+f.ini;let r=DB.recibos[chave];
  if(!r){DB.seqRecibo++;r={numero:"Nº "+String(DB.seqRecibo).padStart(6,"0"),ini:f.ini,fim:f.fim,
-  diarias:f.diarias,diaria:num(c.diaria),bruto:f.bruto,totalVales:f.totalVales,liquido:f.liquido,
+  diarias:f.diarias,diaria:num(c.diaria),bruto:f.bruto,totalVales:f.totalVales,descontoMarmita:f.descontoMarmita,liquido:f.liquido,formaPagamento:"Pix",
   marcadoPor:DB.empresa.encarregado||"Encarregado",emitidoEm:hojeISO(),fotoAssinado:""};
   DB.recibos[chave]=r;salvar("recibo:"+chave);}
  const htmlRecibo=reciboHTML(c,r);
- abrirModal(`${htmlRecibo}
+ abrirModal(`<label>Forma de pagamento</label><select onchange="formaPagamentoRecibo('${id}',this.value)">
+  ${["Pix","Dinheiro","Transferência bancária","Cheque"].map(o=>`<option ${((r.formaPagamento||"Pix")===o)?"selected":""}>${o}</option>`).join("")}</select>
+ ${htmlRecibo}
  <div class="linha" style="margin-top:14px">
   <button class="verde" onclick="pdfRecibo('${id}')">📄 Enviar PDF (WhatsApp)</button>
   <button class="ouro" onclick="imprimirRecibo('${id}')">🖨️ Imprimir p/ assinar</button></div>
@@ -699,20 +703,35 @@ function abrirRecibo(id){const c=DB.colaboradores.find(x=>x.id===id);const f=fec
  <input type="file" accept="image/*" capture="environment" onchange="fotoRecibo(this,'${id}')">
  ${(r.fotosAssinadas||(r.fotoAssinado?[{foto:r.fotoAssinado,data:r.emitidoEm}]:[])).map((f,i)=>`<div><img class="foto-turma" src="${f.foto}" alt="Recibo assinado"><p class="muted">📸 ${fmtData(f.data||r.emitidoEm)} <button class="claro" onclick="apagarFotoRecibo('${id}',${i})">Apagar esta foto</button></p></div>`).join("")}
  <button class="claro" style="width:100%;margin-top:10px" onclick="fecharModal();renderFicha('${id}')">Fechar</button>`);}
+
+function valorExtenso(v){const u=["zero","um","dois","três","quatro","cinco","seis","sete","oito","nove","dez","onze","doze","treze","quatorze","quinze","dezesseis","dezessete","dezoito","dezenove"];
+ const d=["","","vinte","trinta","quarenta","cinquenta","sessenta","setenta","oitenta","noventa"];
+ const c=["","cento","duzentos","trezentos","quatrocentos","quinhentos","seiscentos","setecentos","oitocentos","novecentos"];
+ function ate999(n){if(n===0)return"";if(n===100)return"cem";let r="";const ce=Math.floor(n/100),re=n%100;
+  if(ce)r+=c[ce];if(re){if(r)r+=" e ";if(re<20)r+=u[re];else{r+=d[Math.floor(re/10)];if(re%10)r+=" e "+u[re%10];}}return r;}
+ function inteiro(n){if(n===0)return"zero";let r="";const mi=Math.floor(n/1000000),mil=Math.floor(n%1000000/1000),re=n%1000;
+  if(mi)r+=ate999(mi)+(mi===1?" milhão":" milhões");if(mil){if(r)r+=(re?" ":" e ");r+=(mil===1?"mil":ate999(mil)+" mil");}
+  if(re){if(r)r+=(re<100||re%100===0?" e ":" ");r+=ate999(re);}return r;}
+ const reais=Math.floor(Math.round(v*100)/100),cent=Math.round(v*100)%100;
+ let r=inteiro(reais)+(reais===1?" real":" reais");
+ if(cent)r+=" e "+inteiro(cent)+(cent===1?" centavo":" centavos");return r;}
+function formaPagamentoRecibo(id,forma){const r=DB.recibos[id+"|"+semanaAtual];if(r){r.formaPagamento=forma;salvar("recibo_forma:"+id);abrirRecibo(id);}}
 function reciboHTML(c,r){return`<div class="recibo" id="reciboDoc">
  ${marcaDaguaHTML()}
  ${logoCabecalhoHTML("Recibo de pagamento")}
  <h3>🧾 Recibo de pagamento ${esc(r.numero)}</h3>
- <p><b>Empresa:</b> ${esc(DB.empresa.nome||"—")}<br>
+ <p><b>Empresa:</b> ${esc(DB.empresa.nome||"—")}${DB.empresa.documento?" — CPF/CNPJ "+esc(DB.empresa.documento):""}<br>
  <b>Responsável:</b> ${esc(DB.empresa.responsavel||"—")}<br>
  <b>Encarregado que marcou as diárias:</b> ${esc(r.marcadoPor)}</p>
- <p><b>Recebi de</b> ${esc(DB.empresa.nome||"a empresa")} a importância de <b>${moeda(r.liquido)}</b>,
+ <p>Eu, <b>${esc(c.nome)}</b>${c.cpf?", CPF "+esc(c.cpf):""}${c.funcao?", "+esc(c.funcao):""},
+ <b>recebi de</b> ${esc(DB.empresa.nome||"a empresa")}${DB.empresa.documento?" (CPF/CNPJ "+esc(DB.empresa.documento)+")":""}
+ a importância de <b>${moeda(r.liquido)} (${valorExtenso(r.liquido)})</b>, paga via <b>${esc(r.formaPagamento||"Pix")}</b>,
  referente a <b>${String(r.diarias).replace(".",",")} diárias × ${moeda(r.diaria)} = ${moeda(r.bruto)}</b>
- ${r.totalVales?`, descontado vale de ${moeda(r.totalVales)}`:""},
- no período de ${fmtData(r.ini)} a ${fmtData(r.fim)}.</p>
- <p>Declaro que <b>conferi as diárias e o valor, e que o pagamento está certo</b>.</p>
+ ${r.totalVales?`, descontado vale de ${moeda(r.totalVales)}`:""}${r.descontoMarmita?`, descontada marmita de ${moeda(r.descontoMarmita)}`:""},
+ pelos serviços prestados no período de ${fmtData(r.ini)} a ${fmtData(r.fim)}.</p>
+ <p>Declaro que <b>conferi as diárias e o valor, que o pagamento está certo e dou quitação do período acima</b>.</p>
  <p><b>Colaborador:</b> ${esc(c.nome)}${c.cpf?" — CPF "+esc(c.cpf):""}<br>
- <b>Data:</b> ${fmtData(r.emitidoEm)}</p>
+ <b>Local e data:</b> ${DB.empresa.cidade?esc(DB.empresa.cidade)+", ":""}${fmtData(r.emitidoEm)}</p>
  <div class="assinatura">${esc(c.nome)}<br>Assinatura de quem recebeu e conferiu</div></div>`;}
 function textoRecibo(c,r){return`*Recibo de pagamento ${r.numero}*\nEmpresa: ${DB.empresa.nome||"—"}\n`+
  `Encarregado que marcou: ${r.marcadoPor}\nColaborador: ${c.nome}${c.cpf?" — CPF "+c.cpf:""}\n`+
@@ -723,16 +742,20 @@ function textoRecibo(c,r){return`*Recibo de pagamento ${r.numero}*\nEmpresa: ${D
 async function pdfReciboBlob(c,r){
  const linhas=[
   "Recibo de pagamento "+r.numero,"",
-  "Empresa: "+(DB.empresa.nome||"-"),
+  "Empresa: "+(DB.empresa.nome||"-")+(DB.empresa.documento?" - CPF/CNPJ "+DB.empresa.documento:""),
   "Responsavel: "+(DB.empresa.responsavel||"-"),
   "Encarregado que marcou as diarias: "+r.marcadoPor,"",
-  "Recebi de "+(DB.empresa.nome||"a empresa")+" a importancia de "+moeda(r.liquido)+",",
+  "Eu, "+c.nome+(c.cpf?", CPF "+c.cpf:"")+(c.funcao?", "+c.funcao:"")+",",
+  "recebi de "+(DB.empresa.nome||"a empresa")+" a importancia de "+moeda(r.liquido),
+  "("+valorExtenso(r.liquido)+"), paga via "+(r.formaPagamento||"Pix")+",",
   "referente a "+String(r.diarias).replace(".",",")+" diarias x "+moeda(r.diaria)+" = "+moeda(r.bruto)+
-   (r.totalVales?", descontado vale de "+moeda(r.totalVales):"")+",",
-  "no periodo de "+fmtData(r.ini)+" a "+fmtData(r.fim)+".","",
-  "Declaro que conferi as diarias e o valor, e que o pagamento esta certo.","",
+   (r.totalVales?", descontado vale de "+moeda(r.totalVales):"")+
+   (r.descontoMarmita?", descontada marmita de "+moeda(r.descontoMarmita):"")+",",
+  "pelos servicos prestados no periodo de "+fmtData(r.ini)+" a "+fmtData(r.fim)+".","",
+  "Declaro que conferi as diarias e o valor, que o pagamento esta",
+  "certo e dou quitacao do periodo acima.","",
   "Colaborador: "+c.nome+(c.cpf?" - CPF "+c.cpf:""),
-  "Data: "+fmtData(r.emitidoEm),"","","",
+  "Local e data: "+(DB.empresa.cidade?DB.empresa.cidade+", ":"")+fmtData(r.emitidoEm),"","","",
   "___________________________________",
   c.nome,
   "Assinatura de quem recebeu e conferiu"];
@@ -905,13 +928,15 @@ function whatsResumo(){abrirWhats("",$("resumoObra").value);}
 function renderEmpresa(){$("empNome").value=DB.empresa.nome||"";
  $("empResponsavel").value=DB.empresa.responsavel||"";
  $("empEncarregado").value=DB.empresa.encarregado||"";$("empMarmita").value=DB.empresa.valorMarmita||"";
+ $("empDocumento").value=DB.empresa.documento||"";$("empCidade").value=DB.empresa.cidade||"";
  $("papelUsuario").value=DB.papel||"encarregado";
  $("linkAppTexto").textContent=(location.origin+location.pathname).replace(/^https?:\/\//,"");
  renderLogoEmpresa();atualizarTopo();
  $("syncInfo").textContent="📴 Funciona sem internet neste aparelho. Alterações aguardando sincronizar com a nuvem: "+DB.syncQueue.length+".";
  renderComissao();}
 function salvarEmpresa(){DB.empresa=Object.assign({},DB.empresa,{nome:$("empNome").value.trim(),
- responsavel:$("empResponsavel").value.trim(),encarregado:$("empEncarregado").value.trim(),valorMarmita:num($("empMarmita").value)});
+ responsavel:$("empResponsavel").value.trim(),encarregado:$("empEncarregado").value.trim(),valorMarmita:num($("empMarmita").value),
+ documento:$("empDocumento").value.trim(),cidade:$("empCidade").value.trim()});
  salvar("empresa");atualizarTopo();renderLogoEmpresa();aviso("Empresa salva.");}
 function renderLogoEmpresa(){const box=$("logoEmpresaBox");if(!box)return;
  if(!planoPago()){box.innerHTML=`<div class="campo-bloqueado">
