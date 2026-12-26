@@ -449,7 +449,7 @@ function logoCabecalhoHTML(subtitulo){const logo=logoEmpresa();
 function atualizarTopo(){const _pu=$("papelUsuario");if(_pu){_pu.value=souPatrao()?"patrao":(DB.papel||"encarregado");}const img=$("logoTopo"),nome=$("empresaTopo");if(!img)return;
  const logo=logoEmpresa();img.src=logo||"logo.png";
  img.alt=logo?"Logo de "+(DB.empresa.nome||"empresa"):"Marca Ponto";
- if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v85<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
+ if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v86<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
 
 /* ===== Regras de diária ===== */
 const TIPOS={inteiro:{rotulo:"Dia inteiro",valor:1,classe:"ok"},
@@ -750,8 +750,7 @@ function valorExtenso(v){const u=["zero","um","dois","três","quatro","cinco","s
  if(cent)r+=" e "+inteiro(cent)+(cent===1?" centavo":" centavos");return r;}
 function formaPagamentoRecibo(id,forma){const r=DB.recibos[id+"|"+semanaAtual];if(r){r.formaPagamento=forma;salvar("recibo_forma:"+id);abrirRecibo(id);}}
 function reciboHTML(c,r){return`<div class="recibo" id="reciboDoc">
- ${marcaDaguaHTML()}
- ${logoCabecalhoHTML("Recibo de pagamento")}
+ <h3 style="margin:4px 0">Recibo de pagamento</h3>
  <h3>🧾 Recibo de pagamento ${esc(r.numero)}</h3>
  <p><b>Empresa:</b> ${esc(DB.empresa.nome||"—")}${DB.empresa.documento?" — CPF/CNPJ "+esc(DB.empresa.documento):""}<br>
  <b>Responsável:</b> ${esc(DB.empresa.responsavel||"—")}<br>
@@ -795,15 +794,6 @@ async function pdfReciboBlob(c,r){
  const escPdf=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"")
   .replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");
  let logoBytes=null,logoW=0,logoH=0,marcaBytes=null;
- try{const img=new Image();img.src=logoEmpresa()||"logo.png";await img.decode();
-  const cv=document.createElement("canvas");cv.width=240;cv.height=Math.round(240*img.height/img.width);
-  cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
-  const b64=cv.toDataURL("image/jpeg",0.85).split(",")[1];
-  const cx=cv.getContext("2d");cx.fillStyle="rgba(255,255,255,0.82)";
-  cx.fillRect(0,0,cv.width,cv.height);
-  const b64m=cv.toDataURL("image/jpeg",0.85).split(",")[1];
-  marcaBytes=Uint8Array.from(atob(b64m),ch=>ch.charCodeAt(0));
-  logoBytes=Uint8Array.from(atob(b64),ch=>ch.charCodeAt(0));logoW=cv.width;logoH=cv.height;}catch(e){}
  let conteudo="";
  if(marcaBytes){const mw=460,mh=Math.round(460*logoH/logoW);
   conteudo+="q "+mw+" "+mh+" 0 0 "+Math.round((595-mw)/2)+" "+Math.round(800-mh)+" cm /Im2 Do Q\n";}
