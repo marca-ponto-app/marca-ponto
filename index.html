@@ -214,7 +214,7 @@ html,body{overscroll-behavior-y:none}
    <div class="linha">
     <button class="claro" onclick="mudarSemana(-1)">◀ Anterior</button>
     <div style="text-align:center;font-weight:700;align-self:center" id="rotuloSemana"></div>
-    <div style="text-align:center;margin-top:6px"><label style="font-size:13px">📅 Fechamento começa em: <input type="date" id="inicioFechamentoResumo" onchange="definirInicioFechamento(this.value)" style="padding:6px;font-size:14px"></label></div>
+    <div style="text-align:center;margin-top:6px"><label style="font-size:13px">📅 Início do resumo: <input type="date" id="inicioFechamentoResumo" onchange="definirPeriodoResumo(this.value,null)" style="padding:6px;font-size:14px"></label><br><label style="font-size:13px">📅 Fechamento do resumo: <input type="date" id="fimFechamentoResumo" onchange="definirPeriodoResumo(null,this.value)" style="padding:6px;font-size:14px"></label></div>
     <button class="claro" onclick="mudarSemana(1)">Próximo ▶</button>
    </div>
   </div>
@@ -459,7 +459,7 @@ function logoCabecalhoHTML(subtitulo){const logo=logoEmpresa();
 function atualizarTopo(){const _pu=$("papelUsuario");if(_pu){_pu.value=souPatrao()?"patrao":(DB.papel||"encarregado");}const img=$("logoTopo"),nome=$("empresaTopo");if(!img)return;
  const logo=logoEmpresa();img.src=logo||"logo.png";
  img.alt=logo?"Logo de "+(DB.empresa.nome||"empresa"):"Marca Ponto";
- if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v97<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
+ if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v98<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
 
 /* ===== Regras de diária ===== */
 const TIPOS={inteiro:{rotulo:"Dia inteiro",valor:1,classe:"ok"},
@@ -493,7 +493,7 @@ function fechamento(c,ini){const fim=addDias(ini,6);const diarias=diariasEntre(c
 
 /* ===== Navegação / papel ===== */
 let semanaAtual=segundaDe(hojeISO()),fichaAtual=null,periodoResumo="semana";
-function mudarPeriodoResumo(p){periodoResumo=p;renderSemana();}
+function mudarPeriodoResumo(p){periodoResumo=p;DB.empresa.periodoIni="";DB.empresa.periodoFim="";salvar("periodo_resumo");renderSemana();}
 function perguntarPagamentoTurma(){if(DB.empresa.pagamentoTurma)return;
  abrirModal(`<h3 style="color:var(--azul);margin-top:0">💵 Como vai ser o pagamento da turma?</h3>
  <p class="muted">Escolha como o patrão paga. O fechamento e o resumo já abrem nesse período. Dá pra trocar depois na aba Empresa.</p>
@@ -501,8 +501,13 @@ function perguntarPagamentoTurma(){if(DB.empresa.pagamentoTurma)return;
  <button class="ouro" style="width:100%;margin-bottom:8px" onclick="definirPagamentoTurma('quinzena')">Por quinzena (15 dias)</button>
  <button class="ouro" style="width:100%" onclick="definirPagamentoTurma('mes')">Por mês</button>`);}
 function definirPagamentoTurma(p){DB.empresa.pagamentoTurma=p;periodoResumo=p;salvar("pagamento_turma");fecharModal();aviso("Pagamento da turma: "+(p==="mes"?"por mês":p==="quinzena"?"por quinzena":"por semana")+".");}
-function definirInicioFechamento(d){DB.empresa.inicioFechamento=d||"";salvar("inicio_fechamento");renderSemana();aviso(d?"Fechamento começa em "+fmtData(d)+".":"Data de início removida.");}
-function periodoAtual(){const base=DB.empresa.inicioFechamento;
+function definirPeriodoResumo(ini,fim){const per=periodoAtual();
+ DB.empresa.periodoIni=ini||per.ini;DB.empresa.periodoFim=fim||per.fim;
+ if(DB.empresa.periodoFim<DB.empresa.periodoIni){const t=DB.empresa.periodoIni;DB.empresa.periodoIni=DB.empresa.periodoFim;DB.empresa.periodoFim=t;}
+ DB.empresa.inicioFechamento=DB.empresa.periodoIni;
+ salvar("periodo_resumo");renderSemana();aviso("Resumo de "+fmtData(DB.empresa.periodoIni)+" a "+fmtData(DB.empresa.periodoFim)+".");}
+function periodoAtual(){if(DB.empresa.periodoIni&&DB.empresa.periodoFim)return{ini:DB.empresa.periodoIni,fim:DB.empresa.periodoFim,rotulo:"período escolhido",titulo:"Fechamento do período"};
+ const base=DB.empresa.inicioFechamento;
  if(periodoResumo==="mes"){const[a,m]=semanaAtual.split("-").map(Number);const ini=semanaAtual.slice(0,8)+"01";const fim=new Date(a,m,0).toISOString().slice(0,10);return{ini,fim,rotulo:"mês",titulo:"Fechamento do mês"};}
  const len=periodoResumo==="quinzena"?14:7;
  let ini=semanaAtual;
@@ -917,7 +922,7 @@ function mudarSemana(n){if(periodoResumo==="mes"){const[a,m]=semanaAtual.split("
 function renderSemana(){const per=periodoAtual(),ini=per.ini,fim=per.fim;
  $("tituloFechamento").textContent="🧾 "+per.titulo;
  ["semana","quinzena","mes"].forEach(x=>{const b=$("per"+x[0].toUpperCase()+x.slice(1));if(b){b.style.background=x===periodoResumo?"#0b3d91":"";b.style.color=x===periodoResumo?"#fff":"";}});
- $("rotuloSemana").textContent=fmtData(ini)+" a "+fmtData(fim);const _if=$("inicioFechamentoResumo");if(_if)_if.value=DB.empresa.inicioFechamento||"";
+ $("rotuloSemana").textContent=fmtData(ini)+" a "+fmtData(fim);const _if=$("inicioFechamentoResumo");if(_if)_if.value=ini;const _ff=$("fimFechamentoResumo");if(_ff)_ff.value=fim;
  let totDiarias=0,totLiquido=0,totVales=0,totMarmitas=0;
  const linhas=DB.colaboradores.map(c=>{const f=fechamentoPeriodo(c,ini,fim);
   totDiarias+=f.diarias;totLiquido+=f.liquido;totVales+=f.totalVales;const diasM=[];for(let d=ini;d<=fim;d=addDias(d,1)){const m=DB.marcacoes[c.id+"|"+d];if(m&&m.marmita)diasM.push(fmtData(d).slice(0,5));}totMarmitas+=diasM.length;
