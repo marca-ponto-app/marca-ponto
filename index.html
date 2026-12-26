@@ -457,7 +457,7 @@ function logoCabecalhoHTML(subtitulo){const logo=logoEmpresa();
 function atualizarTopo(){const _pu=$("papelUsuario");if(_pu){_pu.value=souPatrao()?"patrao":(DB.papel||"encarregado");}const img=$("logoTopo"),nome=$("empresaTopo");if(!img)return;
  const logo=logoEmpresa();img.src=logo||"logo.png";
  img.alt=logo?"Logo de "+(DB.empresa.nome||"empresa"):"Marca Ponto";
- if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v94<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
+ if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v95<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
 
 /* ===== Regras de diária ===== */
 const TIPOS={inteiro:{rotulo:"Dia inteiro",valor:1,classe:"ok"},
@@ -979,13 +979,27 @@ function gerarResumo(ini,fim,totDiarias,totLiquido){
  L.push("*Total a pagar à turma: "+moeda(totLiquido)+"*");
  if(coms.length)L.push("*Total geral (turma + comissões): "+moeda(totLiquido+coms.reduce((a,it)=>a+num(it.valor),0))+"*");
  L.push("");L.push("Colaboradores:");
+ L.push("");L.push("*DETALHE DE CADA COLABORADOR — pra onde foi o dinheiro:*");
  DB.colaboradores.forEach(c=>{const f=fechamentoPeriodo(c,ini,fim);
-  L.push("• "+c.nome+": "+String(f.diarias).replace(".",",")+" diárias · ⏱️ "+fmtHoras(horasEntre(c.id,ini,fim))+" trabalhadas — "+moeda(f.liquido));
-  for(let data=ini;data<=fim;data=addDias(data,1)){const m=marcacao(c.id,data);
-   if(m&&m.tipo==="falta")L.push("   Falta "+fmtData(data)+(m.motivo?" — "+m.motivo:""));}
+  L.push("");L.push("👷 "+c.nome+" ("+codigoColab(c)+")"+(c.funcao?" — "+c.funcao:""));
+  L.push("   Diária: "+moeda(c.diaria)+" × "+String(f.diarias).replace(".",",")+" diárias = "+moeda(f.bruto)+" (bruto)");
+  L.push("   ⏱️ Horas trabalhadas: "+fmtHoras(horasEntre(c.id,ini,fim)));
+  const diasTrab=[],faltasD=[],folgasD=[];for(let data=ini;data<=fim;data=addDias(data,1)){const m=marcacao(c.id,data);if(!m)continue;
+   if(m.tipo==="falta")faltasD.push(fmtData(data)+(m.motivo?" ("+m.motivo+(m.atestado?", com atestado":"")+")":""));
+   else if(m.tipo==="folga")folgasD.push(fmtData(data));
+   else diasTrab.push(fmtData(data).slice(0,5)+(TIPOS[m.tipo].valor===0.5?" (meio período)":""));}
+  if(diasTrab.length)L.push("   Dias trabalhados: "+diasTrab.join(", "));
+  if(faltasD.length)L.push("   ❌ Faltas: "+faltasD.join(", "));
+  if(folgasD.length)L.push("   Folgas: "+folgasD.join(", "));
   const mar=[];for(let data=ini;data<=fim;data=addDias(data,1)){const m=marcacao(c.id,data);
    if(m&&m.marmita)mar.push(fmtData(data));}
-  if(mar.length)L.push("   🍱 Marmita: "+mar.length+" dia(s) ("+mar.join(", ")+")");});
+  if(mar.length)L.push("   🍱 Marmitas: "+mar.length+" dia(s) ("+mar.join(", ")+")"+(f.descontoMarmita?" — desconto de "+moeda(f.descontoMarmita):" — sem desconto"));
+  if(f.vales.length){L.push("   💵 Vales (descontados):");f.vales.forEach(v=>L.push("      - "+fmtData(v.data)+": "+moeda(v.valor)+(v.obs?" ("+v.obs+")":"")));}
+  const comDele=(DB.comissao&&DB.comissao.itens?DB.comissao.itens:[]).filter(it=>it.data>=ini&&it.data<=fim&&((it.quem||"").includes("("+codigoColab(c)+")")||(it.quem||"").toLowerCase()===c.nome.toLowerCase()));
+  const totComDele=comDele.reduce((a,it)=>a+num(it.valor),0);
+  if(comDele.length){L.push("   💰 Comissão:");comDele.forEach(it=>L.push("      - "+fmtData(it.data)+": "+moeda(it.valor)+(it.descricao?" ("+it.descricao+")":"")));}
+  L.push("   Conta: "+moeda(f.bruto)+(f.totalVales?" − "+moeda(f.totalVales)+" de vale":"")+(f.descontoMarmita?" − "+moeda(f.descontoMarmita)+" de marmita":"")+(totComDele?" + "+moeda(totComDele)+" de comissão":""));
+  L.push("   *A receber: "+moeda(f.liquido+totComDele)+"*");});
  return L.join("\n");}
 function copiarResumo(){const t=$("resumoObra").value;
  if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>aviso("Resumo copiado! Cole no WhatsApp do patrão/engenheiro."));
