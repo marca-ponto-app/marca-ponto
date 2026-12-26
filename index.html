@@ -470,7 +470,7 @@ function logoCabecalhoHTML(subtitulo){const logo=logoEmpresa();
 function atualizarTopo(){const _pu=$("papelUsuario");if(_pu){_pu.value=souPatrao()?"patrao":(DB.papel||"encarregado");}const img=$("logoTopo"),nome=$("empresaTopo");if(!img)return;
  const logo=logoEmpresa();img.src=logo||"logo.png";
  img.alt=logo?"Logo de "+(DB.empresa.nome||"empresa"):"Marca Ponto";
- if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v114<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
+ if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v115<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
 
 /* ===== Regras de diária ===== */
 const TIPOS={inteiro:{rotulo:"Dia inteiro",valor:1,classe:"ok"},
@@ -778,10 +778,12 @@ function abrirWhats(telefone,texto){const tel=String(telefone||"").replace(/\D/g
  if(window.AndroidShare)location.href=url;else window.open(url,"_blank");}
 
 /* ===== Recibo ===== */
-function abrirRecibo(id){const c=DB.colaboradores.find(x=>x.id===id);const f=fechamento(c,semanaAtual);
- const chave=id+"|"+f.ini;let r=DB.recibos[chave];
- if(!r){DB.seqRecibo++;r={numero:"Nº "+String(DB.seqRecibo).padStart(6,"0"),ini:f.ini,fim:f.fim,
-  diarias:f.diarias,diaria:num(c.diaria),bruto:f.bruto,totalVales:f.totalVales,descontoMarmita:f.descontoMarmita,liquido:f.liquido,formaPagamento:"Pix",
+function abrirRecibo(id){const c=DB.colaboradores.find(x=>x.id===id);const per=periodoAtual();const f=fechamentoPeriodo(c,per.ini,per.fim);
+ const coms=(DB.comissao&&DB.comissao.itens?DB.comissao.itens:[]).filter(it=>it.data>=per.ini&&it.data<=per.fim&&((it.quem||"").includes("("+codigoColab(c)+")")||(it.quem||"").toLowerCase()===c.nome.toLowerCase()));
+ const comissao=coms.reduce((x,it)=>x+num(it.valor),0);
+ const chave=id+"|"+f.ini+"|"+f.fim;let r=DB.recibos[chave];
+ if(!r||r.liquido!==f.liquido+comissao){if(!r)DB.seqRecibo++;r={numero:r?r.numero:"Nº "+String(DB.seqRecibo).padStart(6,"0"),ini:f.ini,fim:f.fim,
+  diarias:f.diarias,diaria:num(c.diaria),bruto:f.bruto,totalVales:f.totalVales,descontoMarmita:f.descontoMarmita,comissao,liquido:f.liquido+comissao,formaPagamento:(r&&r.formaPagamento)||"Pix",
   marcadoPor:DB.empresa.encarregado||"Encarregado",emitidoEm:hojeISO(),fotoAssinado:""};
   DB.recibos[chave]=r;salvar("recibo:"+chave);}
  const htmlRecibo=reciboHTML(c,r);
@@ -808,7 +810,7 @@ function valorExtenso(v){const u=["zero","um","dois","três","quatro","cinco","s
  const reais=Math.floor(Math.round(v*100)/100),cent=Math.round(v*100)%100;
  let r=inteiro(reais)+(reais===1?" real":" reais");
  if(cent)r+=" e "+inteiro(cent)+(cent===1?" centavo":" centavos");return r;}
-function formaPagamentoRecibo(id,forma){const r=DB.recibos[id+"|"+semanaAtual];if(r){r.formaPagamento=forma;salvar("recibo_forma:"+id);abrirRecibo(id);}}
+function formaPagamentoRecibo(id,forma){const r=DB.recibos[id+"|"+periodoAtual().ini+"|"+periodoAtual().fim];if(r){r.formaPagamento=forma;salvar("recibo_forma:"+id);abrirRecibo(id);}}
 function reciboHTML(c,r){return`<div class="recibo" id="reciboDoc">
  ${marcaDaguaHTML()}
  ${logoCabecalhoHTML("Recibo de pagamento")}
@@ -889,7 +891,7 @@ async function pdfReciboBlob(c,r){
  return new Blob(partes,{type:"application/pdf"});}
 async function pdfRecibo(id){try{
  const c=DB.colaboradores.find(x=>x.id===id);
- const r=DB.recibos[id+"|"+semanaAtual];
+ const r=DB.recibos[id+"|"+periodoAtual().ini+"|"+periodoAtual().fim];
  if(!r){aviso("Gere o recibo primeiro.",true);return;}
  aviso("Gerando o PDF do recibo…");
  const blob=await pdfReciboBlob(c,r);
@@ -910,17 +912,17 @@ async function pdfRecibo(id){try{
  setTimeout(()=>window.open(url,"_blank"),600);
  }catch(e){aviso("Não consegui gerar o PDF: "+(e&&e.message||e),true);}}
 function whatsRecibo(id){const c=DB.colaboradores.find(x=>x.id===id);
- const r=DB.recibos[id+"|"+semanaAtual];abrirWhats(c.telefone,textoRecibo(c,r));}
+ const r=DB.recibos[id+"|"+periodoAtual().ini+"|"+periodoAtual().fim];abrirWhats(c.telefone,textoRecibo(c,r));}
 function imprimirRecibo(id){const c=DB.colaboradores.find(x=>x.id===id);
- const r=DB.recibos[id+"|"+semanaAtual];
+ const r=DB.recibos[id+"|"+periodoAtual().ini+"|"+periodoAtual().fim];
  $("areaImpressao").innerHTML=reciboHTML(c,r);
  if(window.AndroidPrint)AndroidPrint.imprimir();else window.print();}
 function fotoRecibo(input,id){const f=input.files[0];if(!f)return;
- comprimirFoto(f,d=>{const r=DB.recibos[id+"|"+semanaAtual];
+ comprimirFoto(f,d=>{const r=DB.recibos[id+"|"+periodoAtual().ini+"|"+periodoAtual().fim];
   if(!r.fotosAssinadas)r.fotosAssinadas=r.fotoAssinado?[{foto:r.fotoAssinado,data:r.emitidoEm}]:[];
   r.fotosAssinadas.push({foto:d,data:hojeISO()});r.fotoAssinado=d;
   salvar("recibo_foto:"+id);aviso("Foto do recibo assinado guardada na ficha.");abrirRecibo(id);});}
-function apagarFotoRecibo(id,i){const r=DB.recibos[id+"|"+semanaAtual];
+function apagarFotoRecibo(id,i){const r=DB.recibos[id+"|"+periodoAtual().ini+"|"+periodoAtual().fim];
  if(!r.fotosAssinadas)r.fotosAssinadas=r.fotoAssinado?[{foto:r.fotoAssinado,data:r.emitidoEm}]:[];
  r.fotosAssinadas.splice(i,1);r.fotoAssinado=r.fotosAssinadas.length?r.fotosAssinadas[r.fotosAssinadas.length-1].foto:"";
  salvar("recibo_foto_apagar:"+id);abrirRecibo(id);}
