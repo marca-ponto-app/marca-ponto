@@ -262,6 +262,11 @@ html,body{overscroll-behavior-y:none}
      <p class="muted">Gere o link e mande pro patrão: ele cria a conta dele, entra na mesma empresa e acompanha e mexe em tudo pelo computador ou celular — sem a sua senha. O patrão tem autoridade total.</p>
      <div id="convitePatraoBox"><button class="ouro" onclick="gerarConvitePatrao()">🔗 Gerar link do patrão</button></div>
     </div>
+    <div class="card" style="text-align:center">
+     <h3>👷 Convidar o encarregado</h3>
+     <p class="muted">Gere o link e mande pro encarregado: ele cria a conta dele, entra na mesma empresa e marca as diárias da turma — sem a sua senha.</p>
+     <div id="conviteEncarregadoBox"><button class="ouro" onclick="gerarConviteEncarregado()">🔗 Gerar link do encarregado</button></div>
+    </div>
     <div class="card">
      <h3>🤖 Use com a sua Muse</h3>
      <p class="muted">Você tem a Muse, a assistente pessoal da Meta? Copie o link do Marca Ponto e mande pra ela: ela abre o site e te ajuda a fechar a semana, conferir as diárias e montar o resumo pro engenheiro, junto com você.</p>
@@ -382,6 +387,17 @@ async function gerarConvitePatrao(){const s=nuvemSessao();if(!s||!s.token)return
  aviso("Link do patrão gerado 🔗");}
 function copiarLinkPatrao(){if(navigator.clipboard)navigator.clipboard.writeText(window._linkPatrao).then(()=>aviso("Link do patrão copiado!"));}
 function whatsLinkPatrao(){abrirWhats("","Olá! Acompanhe a obra no Marca Ponto por este link: "+window._linkPatrao+"\nCrie sua conta nele que você entra na empresa e vê as diárias, o resumo e os recibos.");}
+async function gerarConviteEncarregado(){const s=nuvemSessao();if(!s||!s.token)return aviso("Entre na sua conta primeiro.",true);
+ const letras="ABCDEFGHJKMNPQRSTUVWXYZ23456789";let cod="";for(let i=0;i<10;i++)cod+=letras[Math.floor(Math.random()*letras.length)];
+ const codigo="ENC-"+cod;
+ try{const r=await nuvemFetch(NUVEM_URL+"/rest/v1/mp_convites_empresa",{method:"POST",headers:{"Content-Type":"application/json","Prefer":"resolution=merge-duplicates"},body:JSON.stringify({codigo,dono:donoDados()||s.uid,papel:"encarregado"})});
+  if(!r.ok)throw new Error("erro "+r.status);}catch(e){return aviso("Não consegui gerar o link ("+e.message+").",true);}
+ const link=location.origin+location.pathname+"?convitePatrao="+codigo;
+ window._linkEncarregado=link;
+ $("conviteEncarregadoBox").innerHTML='<p style="word-break:break-all;font-size:14px"><b>'+esc(link)+'</b></p><div class="linha"><button onclick="copiarLinkEncarregado()">📋 Copiar link</button><button class="verde" onclick="whatsLinkEncarregado()">💬 Mandar no WhatsApp</button></div><p class="muted">Quem abrir esse link e criar conta entra como encarregado desta empresa.</p>';
+ aviso("Link do encarregado gerado 🔗");}
+function copiarLinkEncarregado(){if(navigator.clipboard)navigator.clipboard.writeText(window._linkEncarregado).then(()=>aviso("Link do encarregado copiado!"));}
+function whatsLinkEncarregado(){abrirWhats("","Olá! Marque as diárias da turma no Marca Ponto por este link: "+window._linkEncarregado+"\nCrie sua conta nele que você entra na empresa como encarregado.");}
 async function resgatarConvitePatrao(codigo){const s=nuvemSessao();if(!s||!s.token||!codigo)return false;
  try{const r=await nuvemFetch(NUVEM_URL+"/rest/v1/rpc/resgatar_convite_empresa",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({p_codigo:codigo})});
   if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.message||("erro "+r.status));}
@@ -470,7 +486,7 @@ function logoCabecalhoHTML(subtitulo){const logo=logoEmpresa();
 function atualizarTopo(){const _pu=$("papelUsuario");if(_pu){_pu.value=souPatrao()?"patrao":(DB.papel||"encarregado");}const img=$("logoTopo"),nome=$("empresaTopo");if(!img)return;
  const logo=logoEmpresa();img.src=logo||"logo.png";
  img.alt=logo?"Logo de "+(DB.empresa.nome||"empresa"):"Marca Ponto";
- if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v116<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
+ if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v117<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
 
 /* ===== Regras de diária ===== */
 const TIPOS={inteiro:{rotulo:"Dia inteiro",valor:1,classe:"ok"},
