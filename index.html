@@ -434,6 +434,8 @@ function segundaDe(iso){const d=new Date(iso+"T12:00:00");const dia=(d.getDay()+
 const DIAS=["segunda","terça","quarta","quinta","sexta","sábado","domingo"];
 function aviso(t,erro){const a=$("aviso");a.textContent=t;a.style.background=erro?"#b32626":"var(--azul)";a.style.display="block";clearTimeout(a._t);a._t=setTimeout(()=>a.style.display="none",3400);}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function codigoColab(c){if(!c.codigo){let n=0;DB.colaboradores.forEach(x=>{const m=/^MP-(\d+)$/.exec(x.codigo||"");if(m)n=Math.max(n,+m[1]);});c.codigo="MP-"+String(n+1).padStart(4,"0");}return c.codigo;}
+function garantirCodigos(){let mudou=false;DB.colaboradores.forEach(c=>{if(!c.codigo){codigoColab(c);mudou=true;}});if(mudou)salvar("codigos_colaboradores");}
 function iniciais(n){return(n||"?").trim().split(/\s+/).slice(0,2).map(p=>p[0]).join("").toUpperCase();}
 function avatarHTML(c){return c.foto?`<img src="${c.foto}" alt="">`:`<div class="avatar">${esc(iniciais(c.nome))}</div>`;}
 /* Logo da empresa: recurso dos planos pagos (Essencial/Profissional/Empresa,
@@ -449,7 +451,7 @@ function logoCabecalhoHTML(subtitulo){const logo=logoEmpresa();
 function atualizarTopo(){const _pu=$("papelUsuario");if(_pu){_pu.value=souPatrao()?"patrao":(DB.papel||"encarregado");}const img=$("logoTopo"),nome=$("empresaTopo");if(!img)return;
  const logo=logoEmpresa();img.src=logo||"logo.png";
  img.alt=logo?"Logo de "+(DB.empresa.nome||"empresa"):"Marca Ponto";
- if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v88<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
+ if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v89<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
 
 /* ===== Regras de diária ===== */
 const TIPOS={inteiro:{rotulo:"Dia inteiro",valor:1,classe:"ok"},
@@ -509,7 +511,7 @@ function renderHoje(){const data=$("dataDia").value||hojeISO();$("dataDia").valu
    :m?`<span class="selo ${TIPOS[m.tipo].classe}">${TIPOS[m.tipo].rotulo}${m.entrada?" · "+esc(m.entrada):""}${m.marmita?" · 🍱":""}</span>`
    :`<span class="selo">marcar</span>`;
   return`<div class="pessoa" onclick="abrirMarcacao('${c.id}','${data}')">${avatarHTML(c)}
-   <div><div class="nome">${esc(c.nome)}</div><div class="sub">${esc(c.funcao||"Colaborador")} · diária ${moeda(c.diaria)}</div></div>${selo}</div>`;}).join("");}
+   <div><div class="nome">${esc(c.nome)} <span style="color:#0b3d91;font-size:13px">${codigoColab(c)}</span></div><div class="sub">${esc(c.funcao||"Colaborador")} · diária ${moeda(c.diaria)}</div></div>${selo}</div>`;}).join("");}
 function salvarParada(){const data=$("dataDia").value,motivo=$("paradaMotivo").value;
  if(!motivo){delete DB.paradas[data];salvar("parada_remover:"+data);aviso("Parada removida.");}
  else{DB.paradas[data]={motivo,hora:$("paradaHora").value,obs:$("paradaObs").value.trim(),por:DB.empresa.encarregado||DB.papel};
@@ -580,7 +582,7 @@ function renderColaboradores(){
  $("listaColaboradores").innerHTML=DB.colaboradores.length?DB.colaboradores.map(c=>{
   const f=fechamento(c,semanaAtual);
   return`<div class="pessoa" onclick="renderFicha('${c.id}');document.getElementById('fichaBox').scrollIntoView({behavior:'smooth'})">${avatarHTML(c)}
-   <div><div class="nome">${esc(c.nome)}</div><div class="sub">${esc(c.funcao||"Colaborador")} · diária ${moeda(c.diaria)}</div></div>
+   <div><div class="nome">${esc(c.nome)} <span style="color:#0b3d91;font-size:13px">${codigoColab(c)}</span></div><div class="sub">${esc(c.funcao||"Colaborador")} · diária ${moeda(c.diaria)}</div></div>
    <span class="selo ok">${String(f.diarias).replace(".",",")} diárias<br>${moeda(f.liquido)}</span></div>`;}).join("")
   :`<p class="muted">Nenhum colaborador ainda.</p>`;
  if(fichaAtual&&DB.colaboradores.some(c=>c.id===fichaAtual))renderFicha(fichaAtual);}
@@ -612,8 +614,8 @@ function salvarColaborador(id){const nome=$("cNome").value.trim();
   telefone:$("cTelefone").value.trim(),pix:$("cPix").value.trim(),
   diaria:num($("cDiaria").value),funcao:($("cFuncao").value==="__outra"?$("cFuncaoOutra").value.trim():$("cFuncao").value),foto:fotoTemp};
  if(id){Object.assign(DB.colaboradores.find(c=>c.id===id),dados);salvar("colaborador_editar:"+id);}
- else{const novo={id:uid(),...dados};DB.colaboradores.push(novo);id=novo.id;salvar("colaborador_novo:"+id);}
- fecharModal();fichaAtual=id;renderColaboradores();renderHoje();aviso("Colaborador salvo: "+nome);}
+ else{const novo={id:uid(),...dados};DB.colaboradores.push(novo);codigoColab(novo);id=novo.id;salvar("colaborador_novo:"+id);}
+ fecharModal();fichaAtual=id;renderColaboradores();renderHoje();aviso("Colaborador salvo: "+nome+" ("+codigoColab(DB.colaboradores.find(c=>c.id===id))+")");}
 function apagarColaborador(id){if(!confirm("Apagar este colaborador e as marcações dele?"))return;
  DB.colaboradores=DB.colaboradores.filter(c=>c.id!==id);
  Object.keys(DB.marcacoes).forEach(k=>{if(k.startsWith(id+"|"))delete DB.marcacoes[k];});
@@ -657,7 +659,7 @@ function renderFicha(id,semRolar){const jaEstava=fichaAtual===id;fichaAtual=id;d
  const recibos=Object.entries(DB.recibos).filter(([k])=>k.startsWith(id+"|"));
  $("fichaBox").innerHTML=`<button class="claro" style="width:100%;margin-bottom:10px" onclick="voltarLista()">◀ Voltar para a lista</button><div class="card">
   <div class="pessoa" style="cursor:default">${avatarHTML(c)}
-   <div><div class="nome" style="font-size:19px">${esc(c.nome)}</div>
+   <div><div class="nome" style="font-size:19px">${esc(c.nome)} <span style="color:#0b3d91;font-size:14px">${codigoColab(c)}</span></div>
    <div class="sub">${esc(c.funcao||"Colaborador")} · diária ${moeda(c.diaria)}</div>
    <div class="sub">${c.cpf?"CPF "+esc(c.cpf)+" · ":""}${esc(c.telefone||"")}${c.pix?" · Pix "+esc(c.pix):""}</div>
    <div class="sub">${esc(c.endereco||"")}</div></div>
@@ -1016,7 +1018,7 @@ function renderComissao(){const box=$("comissaoBox");
   <button class="perigo pequeno" onclick="apagarComissao('${it.id}')">apagar</button></p>`).join(""):`<p class="muted">Nenhuma comissão lançada.</p>`}
  <div class="linha"><div><label>Data</label><input type="date" id="comData" value="${hojeISO()}"></div>
  <div><label>Valor (R$)</label><input type="number" step="0.01" min="0" id="comValor"></div></div>
- <label>Quem recebe a comissão</label><select id="comQuem"><option value="">Escolha quem recebe</option>${DB.empresa.encarregado?`<option value="${esc(DB.empresa.encarregado)} (encarregado)">${esc(DB.empresa.encarregado)} (encarregado)</option>`:""}${DB.colaboradores.map(c=>`<option value="${esc(c.nome)}">${esc(c.nome)}</option>`).join("")}<option value="__outro">Outra pessoa (escrever abaixo)</option></select>
+ <label>Quem recebe a comissão</label><select id="comQuem"><option value="">Escolha quem recebe</option>${DB.empresa.encarregado?`<option value="${esc(DB.empresa.encarregado)} (encarregado)">${esc(DB.empresa.encarregado)} (encarregado)</option>`:""}${DB.colaboradores.map(c=>`<option value="${esc(c.nome)} (${codigoColab(c)})">${esc(c.nome)} — ${codigoColab(c)}</option>`).join("")}<option value="__outro">Outra pessoa (escrever abaixo)</option></select>
  <input id="comQuemOutro" placeholder="Nome de quem recebe (se for outra pessoa)" style="margin-top:6px">
  <label>Descrição</label><input id="comDesc" placeholder="Ex.: comissão sobre a metragem da semana">
  <div class="linha"><button class="ouro" onclick="salvarComissao()">Lançar comissão</button>
@@ -1095,7 +1097,7 @@ function processarPedidoMuse(){try{
  renderColaboradores();renderHoje();fichaAtual=novo.id;renderFicha(novo.id);
  aviso("✅ Muse cadastrou: "+nome+" ("+novo.funcao+").");
 }catch(e){}}
-setTimeout(processarPedidoMuse,600);setTimeout(comissaoPuxar,1200);
+setTimeout(processarPedidoMuse,600);setTimeout(comissaoPuxar,1200);setTimeout(garantirCodigos,800);
 setTimeout(()=>{const cp=new URLSearchParams(location.search).get("convitePatrao");const s=nuvemSessao();
  if(cp&&s&&s.token){history.replaceState(null,"",location.pathname);
   resgatarConvitePatrao(cp).then(()=>{atualizarTopo();renderHoje();renderColaboradores();});}},900);
