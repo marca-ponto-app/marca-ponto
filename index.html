@@ -248,7 +248,7 @@ html,body{overscroll-behavior-y:none}
     </div>
     <div class="card" style="text-align:center">
      <h3>👔 Convidar o patrão</h3>
-     <p class="muted">Gere o link e mande pro patrão: ele cria a conta dele, entra na mesma empresa e acompanha tudo pelo computador ou celular — sem a sua senha. Ele só acompanha; quem marca é você.</p>
+     <p class="muted">Gere o link e mande pro patrão: ele cria a conta dele, entra na mesma empresa e acompanha e mexe em tudo pelo computador ou celular — sem a sua senha. O patrão tem autoridade total.</p>
      <div id="convitePatraoBox"><button class="ouro" onclick="gerarConvitePatrao()">🔗 Gerar link do patrão</button></div>
     </div>
     <div class="card">
@@ -367,7 +367,7 @@ async function gerarConvitePatrao(){const s=nuvemSessao();if(!s||!s.token)return
   if(!r.ok)throw new Error("erro "+r.status);}catch(e){return aviso("Não consegui gerar o link ("+e.message+").",true);}
  const link=location.origin+location.pathname+"?convitePatrao="+codigo;
  window._linkPatrao=link;
- $("convitePatraoBox").innerHTML='<p style="word-break:break-all;font-size:14px"><b>'+esc(link)+'</b></p><div class="linha"><button onclick="copiarLinkPatrao()">📋 Copiar link</button><button class="verde" onclick="whatsLinkPatrao()">💬 Mandar no WhatsApp</button></div><p class="muted">Quem abrir esse link e criar conta entra como patrão desta empresa, só acompanhando.</p>';
+ $("convitePatraoBox").innerHTML='<p style="word-break:break-all;font-size:14px"><b>'+esc(link)+'</b></p><div class="linha"><button onclick="copiarLinkPatrao()">📋 Copiar link</button><button class="verde" onclick="whatsLinkPatrao()">💬 Mandar no WhatsApp</button></div><p class="muted">Quem abrir esse link e criar conta entra como patrão desta empresa, com autoridade total.</p>';
  aviso("Link do patrão gerado 🔗");}
 function copiarLinkPatrao(){if(navigator.clipboard)navigator.clipboard.writeText(window._linkPatrao).then(()=>aviso("Link do patrão copiado!"));}
 function whatsLinkPatrao(){abrirWhats("","Olá! Acompanhe a obra no Marca Ponto por este link: "+window._linkPatrao+"\nCrie sua conta nele que você entra na empresa e vê as diárias, o resumo e os recibos.");}
@@ -384,7 +384,7 @@ function nuvemStatus(t){try{localStorage.setItem("mp_sync",t);}catch(e){}
  const el=document.getElementById("syncStatus");if(el)el.textContent=t;}
 async function nuvemEnviar(){
  const s=nuvemSessao();if(!s||!s.token){nuvemStatus("☁️ Sem login na nuvem — entre de novo para sincronizar");return false;}
- if(souPatrao()){nuvemStatus("👔 Acompanhando como patrão — dados do encarregado");return false;}
+
  const copia=Object.assign({},DB);delete copia.conta;
  try{const r=await nuvemFetch(NUVEM_URL+"/rest/v1/mp_dados",{method:"POST",
   headers:{"Content-Type":"application/json","Prefer":"resolution=merge-duplicates"},
@@ -403,11 +403,11 @@ async function nuvemPuxar(){
   const contaL=(DB.colaboradores?DB.colaboradores.length:0)+
    (DB.marcacoes?Object.keys(DB.marcacoes).length:0);
   const localMaisNovo=DB.atualizadoEm&&(!nuvem||!nuvem.atualizadoEm||DB.atualizadoEm>nuvem.atualizadoEm);
-  if(nuvem&&nuvem.colaboradores&&(souPatrao()||(contaL===0&&contaN>0)||(contaN>=contaL&&!localMaisNovo))){
+  if(nuvem&&nuvem.colaboradores&&((contaL===0&&contaN>0)||(contaN>=contaL&&!localMaisNovo))){
    const conta=DB.conta;DB=Object.assign(vazio(),linhas[0].dados);DB.conta=conta;if(souPatrao())DB.papel="patrao";
    localStorage.setItem(CHAVE,JSON.stringify(DB));
    atualizarTopo();renderHoje();renderColaboradores();
-  }else if(!souPatrao())await nuvemEnviar();
+  }else await nuvemEnviar();
  }catch(e){}}
 function nuvemAgendar(){clearTimeout(nuvemTimer);nuvemTimer=setTimeout(nuvemEnviar,1500);}
 /* Sincronização automática: baixa o mais novo a cada 15s, ao voltar pra tela e ao reconectar */
@@ -446,10 +446,10 @@ function logoCabecalhoHTML(subtitulo){const logo=logoEmpresa();
  return`<div class="logo-cabecalho"><img src="${logo||"logo.png"}" alt="${logo?"Logo da empresa":"Marca Ponto"}">
   <div><b style="color:var(--azul);font-size:18px">${esc(DB.empresa.nome||"Marca Ponto")}</b>
   ${subtitulo?`<div class="muted">${esc(subtitulo)}</div>`:""}</div></div>`;}
-function atualizarTopo(){const _pu=$("papelUsuario");if(_pu){_pu.value=souPatrao()?"patrao":(DB.papel||"encarregado");_pu.disabled=souPatrao();}const img=$("logoTopo"),nome=$("empresaTopo");if(!img)return;
+function atualizarTopo(){const _pu=$("papelUsuario");if(_pu){_pu.value=souPatrao()?"patrao":(DB.papel||"encarregado");}const img=$("logoTopo"),nome=$("empresaTopo");if(!img)return;
  const logo=logoEmpresa();img.src=logo||"logo.png";
  img.alt=logo?"Logo de "+(DB.empresa.nome||"empresa"):"Marca Ponto";
- if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v82<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
+ if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v83<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
 
 /* ===== Regras de diária ===== */
 const TIPOS={inteiro:{rotulo:"Dia inteiro",valor:1,classe:"ok"},
@@ -489,7 +489,7 @@ function abrirTela(nome,btn){document.querySelectorAll(".tela").forEach(t=>t.cla
  if(nome==="hoje")renderHoje();if(nome==="colaboradores")renderColaboradores();
  if(nome==="semana")renderSemana();if(nome==="empresa")renderEmpresa();if(nome==="planos")renderPlanos();
  window.scrollTo(0,0);}
-function trocarPapel(p){if(souPatrao()){DB.papel="patrao";const el=$("papelUsuario");if(el)el.value="patrao";aviso("Você entrou como patrão pelo convite: só acompanhar 👔");return;}DB.papel=p;salvar();aviso(p==="patrao"?"Modo patrão: acompanhar, fechar a semana e ver a comissão.":"Modo encarregado: lançar as diárias da turma.");}
+function trocarPapel(p){DB.papel=p;salvar();aviso(p==="patrao"?"Modo patrão: acompanhar, fechar a semana e ver a comissão.":"Modo encarregado: lançar as diárias da turma.");}
 function fecharModal(){$("modal").classList.remove("aberto");}
 function abrirModal(html){$("modalFolha").innerHTML=html;$("modal").classList.add("aberto");}
 $("modal").addEventListener("click",e=>{if(e.target.id==="modal")fecharModal();});
