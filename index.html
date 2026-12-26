@@ -214,6 +214,7 @@ html,body{overscroll-behavior-y:none}
    <div class="linha">
     <button class="claro" onclick="mudarSemana(-1)">◀ Anterior</button>
     <div style="text-align:center;font-weight:700;align-self:center" id="rotuloSemana"></div>
+    <div style="text-align:center;margin-top:6px"><label style="font-size:13px">📅 Fechamento começa em: <input type="date" id="inicioFechamentoResumo" onchange="definirInicioFechamento(this.value)" style="padding:6px;font-size:14px"></label></div>
     <button class="claro" onclick="mudarSemana(1)">Próximo ▶</button>
    </div>
   </div>
@@ -246,6 +247,7 @@ html,body{overscroll-behavior-y:none}
      <label>CPF ou CNPJ de quem paga (para o recibo)</label><input id="empDocumento" placeholder="Ex.: 00.000.000/0001-00">
      <label>Cidade/UF do pagamento (para o recibo)</label><input id="empCidade" placeholder="Ex.: Sidrolândia/MS">
      <label>💵 Como vai ser o pagamento da turma?</label><select id="empPagamentoTurma" style="width:100%;padding:14px;font-size:17px;border-radius:10px"><option value="semana">Por semana</option><option value="quinzena">Por quinzena (15 dias)</option><option value="mes">Por mês</option></select>
+     <label>📅 Data em que começou o fechamento (dia que a turma começou)</label><input type="date" id="empInicioFechamento">
      <label>🍱 Valor da marmita cobrado do colaborador (R$) — deixe 0 se a empresa não cobra</label><input id="empMarmita" type="number" step="0.01" min="0" placeholder="0,00">
      <button onclick="salvarEmpresa()" style="width:100%">Salvar empresa</button>
      <h3 style="margin-top:18px">🖼️ Logo da empresa</h3>
@@ -457,7 +459,7 @@ function logoCabecalhoHTML(subtitulo){const logo=logoEmpresa();
 function atualizarTopo(){const _pu=$("papelUsuario");if(_pu){_pu.value=souPatrao()?"patrao":(DB.papel||"encarregado");}const img=$("logoTopo"),nome=$("empresaTopo");if(!img)return;
  const logo=logoEmpresa();img.src=logo||"logo.png";
  img.alt=logo?"Logo de "+(DB.empresa.nome||"empresa"):"Marca Ponto";
- if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v96<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
+ if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v97<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
 
 /* ===== Regras de diária ===== */
 const TIPOS={inteiro:{rotulo:"Dia inteiro",valor:1,classe:"ok"},
@@ -499,9 +501,13 @@ function perguntarPagamentoTurma(){if(DB.empresa.pagamentoTurma)return;
  <button class="ouro" style="width:100%;margin-bottom:8px" onclick="definirPagamentoTurma('quinzena')">Por quinzena (15 dias)</button>
  <button class="ouro" style="width:100%" onclick="definirPagamentoTurma('mes')">Por mês</button>`);}
 function definirPagamentoTurma(p){DB.empresa.pagamentoTurma=p;periodoResumo=p;salvar("pagamento_turma");fecharModal();aviso("Pagamento da turma: "+(p==="mes"?"por mês":p==="quinzena"?"por quinzena":"por semana")+".");}
-function periodoAtual(){if(periodoResumo==="quinzena")return{ini:semanaAtual,fim:addDias(semanaAtual,13),rotulo:"quinzena",titulo:"Fechamento da quinzena"};
+function definirInicioFechamento(d){DB.empresa.inicioFechamento=d||"";salvar("inicio_fechamento");renderSemana();aviso(d?"Fechamento começa em "+fmtData(d)+".":"Data de início removida.");}
+function periodoAtual(){const base=DB.empresa.inicioFechamento;
  if(periodoResumo==="mes"){const[a,m]=semanaAtual.split("-").map(Number);const ini=semanaAtual.slice(0,8)+"01";const fim=new Date(a,m,0).toISOString().slice(0,10);return{ini,fim,rotulo:"mês",titulo:"Fechamento do mês"};}
- return{ini:semanaAtual,fim:addDias(semanaAtual,6),rotulo:"semana",titulo:"Fechamento da semana"};}
+ const len=periodoResumo==="quinzena"?14:7;
+ let ini=semanaAtual;
+ if(base){const dif=Math.floor((new Date(semanaAtual+"T12:00")-new Date(base+"T12:00"))/86400000);ini=addDias(base,Math.floor(dif/len)*len);}
+ return{ini,fim:addDias(ini,len-1),rotulo:periodoResumo==="quinzena"?"quinzena":"semana",titulo:periodoResumo==="quinzena"?"Fechamento da quinzena":"Fechamento da semana"};}
 function fechamentoPeriodo(c,ini,fim){const diarias=diariasEntre(c.id,ini,fim);const bruto=diarias*num(c.diaria);
  const vales=valesEntre(c.id,ini,fim);const totalVales=vales.reduce((x,v)=>x+num(v.valor),0);
  let marmitas=0,faltas=0,descontoMarmita=0;for(let d=ini;d<=fim;d=addDias(d,1)){const mm=marcacao(c.id,d);
@@ -911,7 +917,7 @@ function mudarSemana(n){if(periodoResumo==="mes"){const[a,m]=semanaAtual.split("
 function renderSemana(){const per=periodoAtual(),ini=per.ini,fim=per.fim;
  $("tituloFechamento").textContent="🧾 "+per.titulo;
  ["semana","quinzena","mes"].forEach(x=>{const b=$("per"+x[0].toUpperCase()+x.slice(1));if(b){b.style.background=x===periodoResumo?"#0b3d91":"";b.style.color=x===periodoResumo?"#fff":"";}});
- $("rotuloSemana").textContent=fmtData(ini)+" a "+fmtData(fim);
+ $("rotuloSemana").textContent=fmtData(ini)+" a "+fmtData(fim);const _if=$("inicioFechamentoResumo");if(_if)_if.value=DB.empresa.inicioFechamento||"";
  let totDiarias=0,totLiquido=0,totVales=0,totMarmitas=0;
  const linhas=DB.colaboradores.map(c=>{const f=fechamentoPeriodo(c,ini,fim);
   totDiarias+=f.diarias;totLiquido+=f.liquido;totVales+=f.totalVales;const diasM=[];for(let d=ini;d<=fim;d=addDias(d,1)){const m=DB.marcacoes[c.id+"|"+d];if(m&&m.marmita)diasM.push(fmtData(d).slice(0,5));}totMarmitas+=diasM.length;
@@ -1010,7 +1016,7 @@ function whatsResumo(){abrirWhats("",$("resumoObra").value);}
 function renderEmpresa(){$("empNome").value=DB.empresa.nome||"";
  $("empResponsavel").value=DB.empresa.responsavel||"";
  $("empEncarregado").value=DB.empresa.encarregado||"";$("empMarmita").value=DB.empresa.valorMarmita||"";
- $("empDocumento").value=DB.empresa.documento||"";$("empCidade").value=DB.empresa.cidade||"";$("empPagamentoTurma").value=DB.empresa.pagamentoTurma||"semana";
+ $("empDocumento").value=DB.empresa.documento||"";$("empCidade").value=DB.empresa.cidade||"";$("empPagamentoTurma").value=DB.empresa.pagamentoTurma||"semana";$("empInicioFechamento").value=DB.empresa.inicioFechamento||"";
  $("papelUsuario").value=DB.papel||"encarregado";
  $("linkAppTexto").textContent=(location.origin+location.pathname).replace(/^https?:\/\//,"");
  renderLogoEmpresa();atualizarTopo();
@@ -1018,7 +1024,7 @@ function renderEmpresa(){$("empNome").value=DB.empresa.nome||"";
  renderComissao();}
 function salvarEmpresa(){DB.empresa=Object.assign({},DB.empresa,{nome:$("empNome").value.trim(),
  responsavel:$("empResponsavel").value.trim(),encarregado:$("empEncarregado").value.trim(),valorMarmita:num($("empMarmita").value),
- documento:$("empDocumento").value.trim(),cidade:$("empCidade").value.trim(),pagamentoTurma:$("empPagamentoTurma").value});periodoResumo=DB.empresa.pagamentoTurma;
+ documento:$("empDocumento").value.trim(),cidade:$("empCidade").value.trim(),pagamentoTurma:$("empPagamentoTurma").value,inicioFechamento:$("empInicioFechamento").value});periodoResumo=DB.empresa.pagamentoTurma;
  salvar("empresa");atualizarTopo();renderLogoEmpresa();aviso("Empresa salva.");}
 function renderLogoEmpresa(){const box=$("logoEmpresaBox");if(!box)return;
  if(!planoPago()){box.innerHTML=`<div class="campo-bloqueado">
@@ -1051,8 +1057,12 @@ async function comissaoEnviar(){const s=nuvemSessao();if(!s||!s.token)return;
 async function comissaoPuxar(){const s=nuvemSessao();if(!s||!s.token)return;
  try{const r=await nuvemFetch(NUVEM_URL+"/rest/v1/mp_comissao?select=dados&criado_por=eq."+s.uid,{});
   const linhas=await r.json();
-  if(Array.isArray(linhas)&&linhas[0]&&linhas[0].dados){DB.comissao=Object.assign({pinHash:"",itens:[]},linhas[0].dados);
-   localStorage.setItem(CHAVE,JSON.stringify(DB));if($("comissaoBox"))renderComissao();}
+  if(Array.isArray(linhas)&&linhas[0]&&linhas[0].dados){const nuvem=Object.assign({pinHash:"",itens:[]},linhas[0].dados);
+   const locais=(DB.comissao&&DB.comissao.itens)||[];const ids=new Set((nuvem.itens||[]).map(i=>i.id));
+   const faltando=locais.filter(i=>!ids.has(i.id));
+   DB.comissao={pinHash:nuvem.pinHash||(DB.comissao&&DB.comissao.pinHash)||"",itens:(nuvem.itens||[]).concat(faltando)};
+   localStorage.setItem(CHAVE,JSON.stringify(DB));if($("comissaoBox"))renderComissao();
+   if(faltando.length)comissaoEnviar();}
   else if(DB.comissao&&(DB.comissao.pinHash||(DB.comissao.itens||[]).length))comissaoEnviar();
  }catch(e){}}
 function hashPin(pin){let h=0;for(const ch of pin)h=(h*31+ch.charCodeAt(0))>>>0;return String(h);}
