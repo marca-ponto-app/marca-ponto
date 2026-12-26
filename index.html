@@ -260,8 +260,8 @@ html,body{overscroll-behavior-y:none}
    </div>
    <div>
     <div class="card">
-     <h3>🔒 Comissão (área restrita)</h3>
-     <p class="muted">Privada da sua conta, protegida por PIN: o patrão não precisa passar o PIN pro encarregado, e a comissão dele não vai pro aparelho do encarregado.</p>
+     <h3>💰 Comissão</h3>
+     <p class="muted">Patrão e encarregado administram juntos: a comissão fica visível na ficha, no resumo e aqui, sem PIN.</p>
      <div id="comissaoBox"></div>
     </div>
 
@@ -451,7 +451,7 @@ function logoCabecalhoHTML(subtitulo){const logo=logoEmpresa();
 function atualizarTopo(){const _pu=$("papelUsuario");if(_pu){_pu.value=souPatrao()?"patrao":(DB.papel||"encarregado");}const img=$("logoTopo"),nome=$("empresaTopo");if(!img)return;
  const logo=logoEmpresa();img.src=logo||"logo.png";
  img.alt=logo?"Logo de "+(DB.empresa.nome||"empresa"):"Marca Ponto";
- if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v91<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
+ if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v92<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
 
 /* ===== Regras de diária ===== */
 const TIPOS={inteiro:{rotulo:"Dia inteiro",valor:1,classe:"ok"},
@@ -696,7 +696,7 @@ function renderFicha(id,semRolar){const jaEstava=fichaAtual===id;fichaAtual=id;d
    const sem=dele.filter(it=>it.data>=ini&&it.data<=f.fim);
    const mes=ini.slice(0,7);const doMes=dele.filter(it=>it.data.startsWith(mes));
    const totSem=sem.reduce((a,it)=>a+num(it.valor),0),totMes=doMes.reduce((a,it)=>a+num(it.valor),0);
-   return `<div class="resumo" style="margin-top:10px"><b>🔒 Comissão dele (${cod})</b>
+   return `<div class="resumo" style="margin-top:10px"><b>💰 Comissão dele (${cod})</b>
    ${dele.length?dele.map(it=>`<p style="margin:6px 0">${fmtData(it.data)} — <b>${moeda(it.valor)}</b> ${esc(it.descricao||"")}</p>`).join(""):`<p style="margin:6px 0;opacity:.9">Nenhuma comissão lançada para ele.</p>`}
    <div class="nums" style="margin-top:8px"><div class="num"><span>Comissão na semana</span><b>${moeda(totSem)}</b></div>
    <div class="num"><span>Comissão no mês</span><b>${moeda(totMes)}</b></div>
@@ -948,7 +948,7 @@ function gerarResumo(ini,fim,totDiarias,totLiquido){
  L.push("");
  if(metros)L.push("Produção total da semana: "+metros.toLocaleString("pt-BR")+" m");const gs=gastosSemana(ini);if(gs.length){L.push("");L.push("Gastos da semana:");gs.forEach(g=>L.push("- "+fmtData(g.data)+" "+g.tipo+": "+moeda(g.valor)+(g.obs?" ("+g.obs+")":"")));L.push("Total de gastos: "+moeda(gs.reduce((s,g)=>s+num(g.valor),0)));}
  const coms=(typeof comissaoAberta!=="undefined"&&comissaoAberta&&DB.comissao&&DB.comissao.itens)?DB.comissao.itens.filter(it=>it.data>=ini&&it.data<=fim):[];
- if(coms.length){L.push("");L.push("🔒 Comissões da semana:");coms.forEach(it=>L.push("- "+fmtData(it.data)+": "+moeda(it.valor)+(it.quem?" para "+it.quem:"")+(it.descricao?" ("+it.descricao+")":"")));
+ if(coms.length){L.push("");L.push("💰 Comissões da semana:");coms.forEach(it=>L.push("- "+fmtData(it.data)+": "+moeda(it.valor)+(it.quem?" para "+it.quem:"")+(it.descricao?" ("+it.descricao+")":"")));
   L.push("Total de comissões: "+moeda(coms.reduce((a,it)=>a+num(it.valor),0)));}
  L.push("Diárias da semana: "+String(totDiarias).replace(".",","));
  L.push("*Total a pagar à turma: "+moeda(totLiquido)+"*");
@@ -1006,7 +1006,7 @@ function removerLogoEmpresa(){DB.empresa.logo="";salvar("empresa_logo_remover");
 function copiarLinkApp(){const link=location.origin+location.pathname;
  if(navigator.clipboard)navigator.clipboard.writeText(link).then(()=>aviso("Link copiado! Cole na conversa com a sua Muse. 🤖"));
  else aviso("Link do aplicativo: "+link);}
-let comissaoAberta=false;
+let comissaoAberta=true;
 async function comissaoEnviar(){const s=nuvemSessao();if(!s||!s.token)return;
  try{await nuvemFetch(NUVEM_URL+"/rest/v1/mp_comissao",{method:"POST",headers:{"Content-Type":"application/json","Prefer":"resolution=merge-duplicates"},body:JSON.stringify({criado_por:s.uid,empresa_dono:donoDados(),dados:DB.comissao,atualizado_em:new Date().toISOString()})});}catch(e){}}
 async function comissaoPuxar(){const s=nuvemSessao();if(!s||!s.token)return;
@@ -1017,12 +1017,7 @@ async function comissaoPuxar(){const s=nuvemSessao();if(!s||!s.token)return;
   else if(DB.comissao&&(DB.comissao.pinHash||(DB.comissao.itens||[]).length))comissaoEnviar();
  }catch(e){}}
 function hashPin(pin){let h=0;for(const ch of pin)h=(h*31+ch.charCodeAt(0))>>>0;return String(h);}
-function renderComissao(){const box=$("comissaoBox");
- if(!comissaoAberta){box.innerHTML=`
-  <label>${DB.comissao.pinHash?"PIN da comissão":"Crie um PIN para a comissão (4 números)"}</label>
-  <input type="password" inputmode="numeric" maxlength="8" id="pinComissao" placeholder="••••">
-  <button onclick="abrirComissao()" style="width:100%">${DB.comissao.pinHash?"Abrir área da comissão":"Criar PIN e abrir"}</button>`;
-  return;}
+function renderComissao(){const box=$("comissaoBox");comissaoAberta=true;
  const ini=semanaAtual;let totDiarias=0,totLiquido=0,metros=0;
  DB.colaboradores.forEach(c=>{const f=fechamento(c,ini);totDiarias+=f.diarias;totLiquido+=f.liquido;});
  for(let i=0;i<7;i++){const p=DB.producao[addDias(ini,i)];if(p)metros+=num(p.metros);}
@@ -1034,7 +1029,7 @@ function renderComissao(){const box=$("comissaoBox");
  <label>Quem recebe a comissão (pesquise por nome ou ID)</label><input id="comQuem" list="listaQuemComissao" placeholder="🔎 Nome ou ID, ex.: Fernando ou MP-0001"><datalist id="listaQuemComissao">${DB.empresa.encarregado?`<option value="${esc(DB.empresa.encarregado)} (encarregado)"></option>`:""}${DB.colaboradores.map(c=>`<option value="${esc(c.nome)} (${codigoColab(c)})"></option>`).join("")}</datalist>
  <label>Descrição</label><input id="comDesc" placeholder="Ex.: comissão sobre a metragem da semana">
  <div class="linha"><button class="ouro" onclick="salvarComissao()">Lançar comissão</button>
- <button class="claro" onclick="comissaoAberta=false;renderComissao()">Fechar área</button></div>`;}
+ </div>`;}
 function abrirComissao(){const pin=$("pinComissao").value.trim();
  if(pin.length<4)return aviso("PIN com pelo menos 4 números.",true);
  if(!DB.comissao.pinHash){DB.comissao.pinHash=hashPin(pin);salvar("comissao_pin");comissaoEnviar();}
@@ -1127,7 +1122,7 @@ const PLANOS=[
  {id:"gratis",nome:"Grátis",preco:0,limite:5,obras:1,desc:["Até 5 colaboradores","1 obra","Marcações e ficha individual","Funciona sem internet"]},
  {id:"essencial",nome:"Essencial",preco:19.90,limite:15,obras:1,desc:["Até 15 colaboradores","1 obra","Vale e fechamento da semana","Resumo para o patrão","Logo da sua empresa no app, no PDF do recibo e no resumo"]},
  {id:"profissional",nome:"Profissional",preco:39.90,limite:40,obras:3,destaque:true,desc:["Até 40 colaboradores","Recibos assinados guardados","Relatório patrão/engenheiro","Produção e foto da turma","Logo da sua empresa no app, no PDF do recibo e no resumo"]},
- {id:"empresa",nome:"Empresa",preco:79.90,limite:Infinity,obras:Infinity,desc:["Colaboradores ilimitados","Várias obras e encarregados","Comissão restrita por PIN","Tudo do Profissional","Logo da sua empresa no app, no PDF do recibo e no resumo"]}];
+ {id:"empresa",nome:"Empresa",preco:79.90,limite:Infinity,obras:Infinity,desc:["Colaboradores ilimitados","Várias obras e encarregados","Comissão com ID do colaborador","Tudo do Profissional","Logo da sua empresa no app, no PDF do recibo e no resumo"]}];
 let cicloPlano="mensal";
 function planoAtual(){return PLANOS.find(p=>p.id===(DB.plano&&DB.plano.id))||PLANOS[0];}
 function limiteColaboradores(){return planoAtual().limite;}
