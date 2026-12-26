@@ -489,7 +489,7 @@ function logoCabecalhoHTML(subtitulo){const logo=logoEmpresa();
 function atualizarTopo(){const _pu=$("papelUsuario");if(_pu){_pu.value=souPatrao()?"patrao":(DB.papel||"encarregado");}const img=$("logoTopo"),nome=$("empresaTopo");if(!img)return;
  const logo=logoEmpresa();img.src=logo||"logo.png";
  img.alt=logo?"Logo de "+(DB.empresa.nome||"empresa"):"Marca Ponto";
- if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v120<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
+ if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v121<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
 
 /* ===== Regras de diária ===== */
 const TIPOS={inteiro:{rotulo:"Dia inteiro",valor:1,classe:"ok"},
@@ -718,12 +718,13 @@ function calendarioHTML(id,ref){
    if(mk.tipo==="falta"){cor="#f8d7d7";txt="#8c1d1d";}else if(mk.tipo==="folga"){cor="#b9c6d6";txt="#24344d";}
    else if(v>=1){cor="#1e9e5a";txt="#fff";}
    else if(v>0){cor="#f2c94c";txt="#5a4300";}}
-  cel+=`<div onclick="abrirMarcacao('${id}','${data}')" style="background:${cor};color:${txt};border-radius:8px;padding:8px 0;text-align:center;font-weight:700;cursor:pointer">${d}</div>`;}
+  const colab=DB.colaboradores.find(x=>x.id===id);const pago=colab&&colab.pagoAte&&data<=colab.pagoAte&&mk;
+  cel+=`<div onclick="abrirMarcacao('${id}','${data}')" style="background:${cor};color:${txt};border-radius:8px;padding:8px 0;text-align:center;font-weight:700;cursor:pointer;${pago?"outline:3px solid #0b3d91;outline-offset:-3px":""}">${d}${pago?" ✓":""}</div>`;}
  return `<h3>📅 Calendário — ${nomes[m-1]} de ${a}</h3>
  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;font-size:12px;text-align:center;opacity:.7">
  <div>SEG</div><div>TER</div><div>QUA</div><div>QUI</div><div>SEX</div><div>SÁB</div><div>DOM</div></div>
  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:4px 0 6px">${cel}</div>
- <p class="muted" style="font-size:13px">🟩 dia inteiro · 🟨 meio período · 🟥 falta · ⬜ folga/fim de semana · toque num dia para marcar ou ver.</p>`;}
+ <p class="muted" style="font-size:13px">🟩 dia inteiro · 🟨 meio período · 🟥 falta · ⬜ folga/fim de semana · ✓ com borda azul = já pago · toque num dia para marcar ou ver.</p>`;}
 function voltarLista(){fichaAtual=null;document.getElementById("listaBox").style.display="";document.getElementById("fichaBox").style.display="none";window.scrollTo({top:0,behavior:"smooth"});}
 function renderFicha(id,semRolar){const jaEstava=fichaAtual===id;fichaAtual=id;document.getElementById("listaBox").style.display="none";document.getElementById("fichaBox").style.display="";if(!semRolar&&!jaEstava)window.scrollTo({top:0,behavior:"smooth"});const c=DB.colaboradores.find(x=>x.id===id);if(!c)return;
  const ini=semanaAtual,f=fechamento(c,ini);
@@ -995,6 +996,8 @@ function renderSemana(){const per=periodoAtual(),ini=per.ini,fim=per.fim;
 function iniDoColab(c,ini){return c.pagoAte&&addDias(c.pagoAte,1)>ini?addDias(c.pagoAte,1):ini;}
 function confirmarPagoColab(id){const c=DB.colaboradores.find(x=>x.id===id);const per=periodoAtual();
  if(!confirm("Confirmar que "+c.nome+" foi PAGO até "+fmtData(per.fim)+"?\n\nDepois disso contam só as diárias novas dele."))return;
+ const f=fechamentoPeriodo(c,iniDoColab(c,per.ini),per.fim);
+ DB.pagamentos=DB.pagamentos||[];DB.pagamentos.push({id:uid(),colabId:id,nome:c.nome,ini:iniDoColab(c,per.ini),fim:per.fim,diarias:f.diarias,valor:f.liquido,data:hojeISO()});
  c.pagoAte=per.fim;salvar("pago_colab:"+id);renderFicha(id);renderSemana();aviso(c.nome+" pago até "+fmtData(per.fim)+" ✅");}
 function confirmarPago(){const per=periodoAtual();
  if(!confirm("Confirmar que o período de "+fmtData(per.ini)+" a "+fmtData(per.fim)+" foi PAGO?\n\nDepois disso o resumo conta só as diárias novas."))return;
@@ -1059,7 +1062,11 @@ function gerarResumo(ini,fim,totDiarias,totLiquido){
  const totMar=DB.colaboradores.reduce((t,c)=>t+fechamentoPeriodo(c,ini,fim).marmitas,0);
  const totDescMar=DB.colaboradores.reduce((t,c)=>t+fechamentoPeriodo(c,ini,fim).descontoMarmita,0);
  L.push("🍱 Marmitas do período: "+totMar+" marmita(s) no total da turma"+(totDescMar?" (desconto total de "+moeda(totDescMar)+")":""));
- L.push("*Total a pagar à turma: "+moeda(totLiquido)+"*");
+ L.push("*Total a pagar à turma (pendente): "+moeda(totLiquido)+"*");
+ const pagos=(DB.pagamentos||[]).filter(pg=>pg.fim>=ini&&pg.ini<=fim);
+ if(pagos.length){L.push("");L.push("*JÁ PAGO NO PERÍODO (histórico, não soma de novo):*");
+  pagos.forEach(pg=>L.push("✅ "+pg.nome+": "+fmtData(pg.ini)+" a "+fmtData(pg.fim)+" — "+String(pg.diarias).replace(".",",")+" diária(s) — "+moeda(pg.valor)+" (pago em "+fmtData(pg.data)+")"));
+  L.push("*Total já pago: "+moeda(pagos.reduce((a,pg)=>a+pg.valor,0))+"*");}
  if(coms.length)L.push("*Total geral (turma + comissões): "+moeda(totLiquido+coms.reduce((a,it)=>a+num(it.valor),0))+"*");
  L.push("");L.push("Colaboradores:");
  L.push("");L.push("*DETALHE DE CADA COLABORADOR — pra onde foi o dinheiro:*");
