@@ -417,7 +417,7 @@ function logoCabecalhoHTML(subtitulo){const logo=logoEmpresa();
 function atualizarTopo(){const img=$("logoTopo"),nome=$("empresaTopo");if(!img)return;
  const logo=logoEmpresa();img.src=logo||"logo.png";
  img.alt=logo?"Logo de "+(DB.empresa.nome||"empresa"):"Marca Ponto";
- if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v73<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
+ if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v74<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
 
 /* ===== Regras de diária ===== */
 const TIPOS={inteiro:{rotulo:"Dia inteiro",valor:1,classe:"ok"},
@@ -697,7 +697,7 @@ function abrirRecibo(id){const c=DB.colaboradores.find(x=>x.id===id);const f=fec
  <h3 style="color:var(--azul)">📸 Foto do recibo assinado</h3>
  <p class="muted">Depois que o colaborador assinar, fotografe e guarde aqui na ficha dele.</p>
  <input type="file" accept="image/*" capture="environment" onchange="fotoRecibo(this,'${id}')">
- ${r.fotoAssinado?`<img class="foto-turma" src="${r.fotoAssinado}" alt="Recibo assinado">`:""}
+ ${(r.fotosAssinadas||(r.fotoAssinado?[{foto:r.fotoAssinado,data:r.emitidoEm}]:[])).map((f,i)=>`<div><img class="foto-turma" src="${f.foto}" alt="Recibo assinado"><p class="muted">📸 ${fmtData(f.data||r.emitidoEm)} <button class="claro" onclick="apagarFotoRecibo('${id}',${i})">Apagar esta foto</button></p></div>`).join("")}
  <button class="claro" style="width:100%;margin-top:10px" onclick="fecharModal();renderFicha('${id}')">Fechar</button>`);}
 function reciboHTML(c,r){return`<div class="recibo" id="reciboDoc">
  ${marcaDaguaHTML()}
@@ -809,8 +809,14 @@ function imprimirRecibo(id){const c=DB.colaboradores.find(x=>x.id===id);
  $("areaImpressao").innerHTML=reciboHTML(c,r);
  if(window.AndroidPrint)AndroidPrint.imprimir();else window.print();}
 function fotoRecibo(input,id){const f=input.files[0];if(!f)return;
- comprimirFoto(f,d=>{DB.recibos[id+"|"+semanaAtual].fotoAssinado=d;
+ comprimirFoto(f,d=>{const r=DB.recibos[id+"|"+semanaAtual];
+  if(!r.fotosAssinadas)r.fotosAssinadas=r.fotoAssinado?[{foto:r.fotoAssinado,data:r.emitidoEm}]:[];
+  r.fotosAssinadas.push({foto:d,data:hojeISO()});r.fotoAssinado=d;
   salvar("recibo_foto:"+id);aviso("Foto do recibo assinado guardada na ficha.");abrirRecibo(id);});}
+function apagarFotoRecibo(id,i){const r=DB.recibos[id+"|"+semanaAtual];
+ if(!r.fotosAssinadas)r.fotosAssinadas=r.fotoAssinado?[{foto:r.fotoAssinado,data:r.emitidoEm}]:[];
+ r.fotosAssinadas.splice(i,1);r.fotoAssinado=r.fotosAssinadas.length?r.fotosAssinadas[r.fotosAssinadas.length-1].foto:"";
+ salvar("recibo_foto_apagar:"+id);abrirRecibo(id);}
 </script>
 <script>
 /* ===== Semana, fechamento e resumo da obra ===== */
