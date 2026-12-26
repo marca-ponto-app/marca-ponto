@@ -190,7 +190,7 @@ html,body{overscroll-behavior-y:none}
  <!-- SEMANA -->
  <section class="tela" id="tela-gastos">
   <div class="card">
-   <h3>💸 Gastos da semana</h3>
+   <h3>💸 Gastos</h3>
    <p class="muted">Combustível, material e outros gastos para prestar conta ao patrão.</p>
    <div id="listaGastos"></div>
    <div class="linha"><div><label>Data</label><input type="date" id="gastoData"></div>
@@ -470,7 +470,7 @@ function logoCabecalhoHTML(subtitulo){const logo=logoEmpresa();
 function atualizarTopo(){const _pu=$("papelUsuario");if(_pu){_pu.value=souPatrao()?"patrao":(DB.papel||"encarregado");}const img=$("logoTopo"),nome=$("empresaTopo");if(!img)return;
  const logo=logoEmpresa();img.src=logo||"logo.png";
  img.alt=logo?"Logo de "+(DB.empresa.nome||"empresa"):"Marca Ponto";
- if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v109<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
+ if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v110<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
 
 /* ===== Regras de diária ===== */
 const TIPOS={inteiro:{rotulo:"Dia inteiro",valor:1,classe:"ok"},
@@ -959,13 +959,13 @@ function imprimirResumo(){$("areaImpressao").innerHTML=
 
 function gastosSemana(ini){const fim=addDias(ini,6);
  return (DB.gastos||[]).filter(g=>g.data>=ini&&g.data<=fim);}
-function renderGastos(){const ini=semanaAtual,gs=gastosSemana(ini);
+function renderGastos(){const ini=segundaDe(hojeISO()),gs=(DB.gastos||[]).slice().sort((a,b)=>b.data.localeCompare(a.data));
  const tot=gs.reduce((s,g)=>s+num(g.valor),0);
  $("listaGastos").innerHTML=gs.length?gs.map(g=>
   `<p>${fmtData(g.data)} — <b>${esc(g.tipo)}</b>${g.qtd?" — "+g.qtd+" × "+moeda(g.valorUnit||g.valor/g.qtd):""} — <b>${moeda(g.valor)}</b>${g.obs?" — "+esc(g.obs):""} <span class="muted">(${esc(g.por||"Encarregado")})</span>
    <button class="perigo pequeno" onclick="apagarGasto('${g.id}')">apagar</button></p>`).join("")+
   `<p><b>Total de gastos: ${moeda(tot)}</b></p>`
-  :`<p class="muted">Nenhum gasto nesta semana.</p>`;
+  :`<p class="muted">Nenhum gasto lançado.</p>`;
  if(!$("gastoData").value)$("gastoData").value=hojeISO();
  $("gastoQuemInfo").textContent="Este gasto será registrado como gasto do "+((souPatrao()||DB.papel==="patrao")?"patrão":"encarregado")+".";}
 function calcGasto(){const q=num($("gastoQtd").value),v=num($("gastoValor").value);
