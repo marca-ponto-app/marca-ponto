@@ -412,67 +412,150 @@ async function resgatarConvitePatrao(codigo){const s=nuvemSessao();if(!s||!s.tok
  return false;}
 function nuvemStatus(t){try{localStorage.setItem("mp_sync",t);}catch(e){}
  const el=document.getElementById("syncStatus");if(el)el.textContent=t;}
-async function nuvemEnviar(){
+/* ===== Sincronização v2 (v127) =====
+   Fila única: leitura e envio entram na mesma fila e rodam um por vez.
+   Trabalho pendente nunca é descartado: chamadas iguais ainda esperando
+   são agrupadas (a que espera lê o estado mais recente ao executar) e
+   todos os chamadores recebem o resultado.
+   Leitura só via mp_ler_dados; gravação só via mp_gravar_dados, com a
+   revisão lida e ID de operação determinístico (reenvio da mesma foto
+   da fila reutiliza o ID e o servidor devolve o resultado original).
+   Em conflito: baixa, junta por ID e tenta de novo (máx. 3 vezes).
+   A fila local é confirmada item a item: só saem os IDs que estavam na
+   foto enviada; alteração feita durante o envio fica para o próximo. */
+function syncEstado(){try{return JSON.parse(localStorage.getItem("mp_sync_estado"))||{};}catch(e){return{};}}
+function syncSalvarEstado(e){try{localStorage.setItem("mp_sync_estado",JSON.stringify(e));}catch(err){}}
+function aparelhoId(){const e=syncEstado();if(!e.aparelho){e.aparelho="ap-"+uid();syncSalvarEstado(e);}return e.aparelho;}
+function revisaoLida(){const e=syncEstado();return (e.dono===donoDados()&&typeof e.revisao==="number")?e.revisao:0;}
+function gravarRevisao(rev){const e=syncEstado();e.dono=donoDados();e.revisao=rev;syncSalvarEstado(e);}
+function hashTexto(t){let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))>>>0;return h.toString(36);}
+/* Recibos no app são objeto {colab|ini|fim: recibo}; a RPC exige array
+   com id (imutabilidade por ID). Converte só no fio, ida e volta. */
+function recibosParaNuvem(obj){return Object.entries(obj||{}).map(([chave,r])=>Object.assign({},r,{id:(r&&r.id)||chave,chave}));}
+function recibosDaNuvem(v){if(Array.isArray(v)){const o={};v.forEach(r=>{if(r)o[r.chave||r.id]=r;});return o;}return v||{};}
+function unirPorId(local,nuvem,nuvemVence){const m={};
+ (nuvem||[]).forEach(x=>{if(x&&x.id)m[x.id]=x;});
+ (local||[]).forEach(x=>{if(x&&x.id&&(!nuvemVence||!m[x.id]))m[x.id]=x;});
+ return Object.values(m);}
+function juntarComNuvem(nuvem){
+ if(!nuvem||!Object.keys(nuvem).length)return false;
+ const conta=DB.conta,comLocal=DB.comissao,filaLocal=DB.syncQueue||[],papelLocal=DB.papel;
+ const temPendente=filaLocal.length>0;
+ const local=DB;
+ DB=Object.assign(vazio(),JSON.parse(JSON.stringify(nuvem)));
+ DB.recibos=Object.assign({},recibosDaNuvem(nuvem.recibos));
+ /* Categorias por ID: união; pagamentos/recibos a nuvem vence (imutáveis). */
+ DB.colaboradores=unirPorId(local.colaboradores,DB.colaboradores,false);
+ DB.gastos=unirPorId(local.gastos,DB.gastos,false);
+ DB.vales=unirPorId(local.vales,DB.vales,false);
+ DB.pagamentos=unirPorId(local.pagamentos,DB.pagamentos,true);
+ const recLocais=local.recibos||{};
+ Object.keys(recLocais).forEach(k=>{if(!DB.recibos[k])DB.recibos[k]=recLocais[k];});
+ ["marcacoes","paradas","producao","fotosTurma"].forEach(c=>{
+  DB[c]=Object.assign({},DB[c]||{},local[c]||{});});
+ /* Campos únicos: com alteração local pendente, o local manda; sem
+    pendência, vale a nuvem. seqRecibo nunca volta. */
+ if(temPendente){DB.empresa=local.empresa;DB.plano=local.plano;DB.convite=local.convite;}
+ DB.papel=papelLocal;DB.donoEmail=local.donoEmail;
+ DB.seqRecibo=Math.max(DB.seqRecibo||0,local.seqRecibo||0);
+ if(souPatrao())DB.papel="patrao";
+ DB.conta=conta;DB.comissao=comLocal||DB.comissao;DB.syncQueue=filaLocal;
+ DB.atualizadoEm=[local.atualizadoEm||"",nuvem.atualizadoEm||""].sort().pop()||DB.atualizadoEm;
+ return true;}
+function copiaParaNuvem(){
+ (DB.pagamentos||[]).forEach(pg=>{if(pg&&!pg.id)pg.id=uid();});
+ (DB.syncQueue||[]).forEach(q=>{if(q&&!q.id)q.id=uid();});
+ const copia=JSON.parse(JSON.stringify(DB));
+ delete copia.conta;delete copia.comissao;delete copia.syncQueue;
+ delete copia.papel;delete copia.donoEmail; /* papel/dono são do aparelho, não do documento */
+ copia.recibos=recibosParaNuvem(DB.recibos);
+ return copia;}
+function estavel(v){if(Array.isArray(v))return "["+v.map(estavel).join(",")+"]";
+ if(v&&typeof v==="object")return "{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+estavel(v[k])).join(",")+"}";
+ return JSON.stringify(v);}
+async function rpcNuvem(nome,corpo){
+ const r=await nuvemFetch(NUVEM_URL+"/rest/v1/rpc/"+nome,{method:"POST",
+  headers:{"Content-Type":"application/json"},body:JSON.stringify(corpo)});
+ const d=await r.json().catch(()=>null);
+ if(!r.ok)throw new Error((d&&(d.message||d.hint))||("erro "+r.status));
+ return d;}
+async function enviarInterno(tentativa){
+ tentativa=tentativa||0;
  const s=nuvemSessao();if(!s||!s.token){nuvemStatus("☁️ Sem login na nuvem — entre de novo para sincronizar");return false;}
-
- const copia=Object.assign({},DB);delete copia.conta;delete copia.comissao;
- try{const r=await nuvemFetch(NUVEM_URL+"/rest/v1/mp_dados",{method:"POST",
-  headers:{"Content-Type":"application/json","Prefer":"resolution=merge-duplicates"},
-  body:JSON.stringify({user_id:donoDados(),dados:copia,atualizado_em:new Date().toISOString()})});
-  if(!r.ok)throw new Error("erro "+r.status);
-  DB.syncQueue=[];try{localStorage.setItem(CHAVE,JSON.stringify(DB));}catch(e){}
+ const copia=copiaParaNuvem();
+ const idsEnviados=(DB.syncQueue||[]).map(q=>q.id).filter(Boolean);
+ const operacao=idsEnviados.length?("op-"+hashTexto(idsEnviados.join("|")))
+  :("op-"+hashTexto(aparelhoId()+"|"+revisaoLida()+"|"+(DB.atualizadoEm||"")));
+ try{
+  const res=await rpcNuvem("mp_gravar_dados",{p_empresa:donoDados(),p_dados:copia,
+   p_revisao_lida:revisaoLida(),p_operacao:operacao,p_aparelho:aparelhoId()});
+  if(res&&res.conflito){
+   if(tentativa>=3){nuvemStatus("☁️ Conflito de sincronização — tente de novo");return false;}
+   juntarComNuvem(res.dados);gravarRevisao(res.revisao);
+   try{localStorage.setItem(CHAVE,JSON.stringify(DB));}catch(e){}
+   atualizarTopo();renderHoje();renderColaboradores();renderSemana();
+   return enviarInterno(tentativa+1);}
+  if(!res||!res.ok)throw new Error("resposta inesperada do servidor");
+  gravarRevisao(res.revisao);
+  /* Confirmação item a item: só saem os IDs da foto enviada. */
+  DB.syncQueue=(DB.syncQueue||[]).filter(q=>!idsEnviados.includes(q.id));
+  try{localStorage.setItem(CHAVE,JSON.stringify(DB));}catch(e){}
   nuvemStatus("☁️ Sincronizado "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}));
+  if(DB.syncQueue.length)nuvemAgendar();
   return true;
  }catch(e){nuvemStatus("☁️ Não sincronizou ("+e.message+")");return false;}}
-let nuvemOcupada=false;
-async function nuvemPuxar(){
- const s=nuvemSessao();if(!s||!s.token||nuvemOcupada)return;
- nuvemOcupada=true;
- try{const r=await nuvemFetch(NUVEM_URL+"/rest/v1/mp_dados?select=dados&user_id=eq."+donoDados(),{});
-  if(!r.ok)throw new Error("erro "+r.status);
-  const linhas=await r.json();
-  const nuvem=(Array.isArray(linhas)&&linhas[0])?linhas[0].dados:null;
-  const contaN=(nuvem&&nuvem.colaboradores?nuvem.colaboradores.length:0)+
-   (nuvem&&nuvem.marcacoes?Object.keys(nuvem.marcacoes).length:0);
-  const contaL=(DB.colaboradores?DB.colaboradores.length:0)+
-   (DB.marcacoes?Object.keys(DB.marcacoes).length:0);
-  const localMaisNovo=DB.atualizadoEm&&(!nuvem||!nuvem.atualizadoEm||DB.atualizadoEm>nuvem.atualizadoEm);
-  const unir=(a,b)=>{const m={};(a||[]).forEach(x=>{if(x&&x.id)m[x.id]=x;});(b||[]).forEach(x=>{if(x&&x.id&&!m[x.id])m[x.id]=x;});return Object.values(m);};
-  const gastosLocais=DB.gastos||[],valesLocais=DB.vales||[],pagLocais=DB.pagamentos||[],recLocais=DB.recibos||{},colLocais=DB.colaboradores||[],marcLocais=DB.marcacoes||{};
-  if(nuvem&&nuvem.colaboradores&&((contaL===0&&contaN>0)||(contaN>=contaL&&!localMaisNovo))){
-   const conta=DB.conta,comLocal=DB.comissao;DB=Object.assign(vazio(),linhas[0].dados);DB.conta=conta;DB.comissao=comLocal||DB.comissao;if(souPatrao())DB.papel="patrao";
-   const gAntes=(DB.gastos||[]).length,vAntes=(DB.vales||[]).length;
-   DB.gastos=unir(DB.gastos,gastosLocais);DB.vales=unir(DB.vales,valesLocais);
-   DB.pagamentos=unir(DB.pagamentos,pagLocais);
-   DB.recibos=Object.assign({},recLocais,DB.recibos);
-   DB.colaboradores=unir(DB.colaboradores,colLocais);
-   DB.marcacoes=Object.assign({},marcLocais,DB.marcacoes);
-   localStorage.setItem(CHAVE,JSON.stringify(DB));
+async function puxarInterno(){
+ const s=nuvemSessao();if(!s||!s.token)return{ok:false};
+ try{
+  const res=await rpcNuvem("mp_ler_dados",{p_empresa:donoDados()});
+  const nuvem=res?res.dados:null,revisao=res?res.revisao:0;
+  const mudou=revisao!==revisaoLida();
+  if(nuvem&&Object.keys(nuvem).length){
+   juntarComNuvem(nuvem);gravarRevisao(revisao);
+   try{localStorage.setItem(CHAVE,JSON.stringify(DB));}catch(e){}
    atualizarTopo();renderHoje();renderColaboradores();renderSemana();
-   if(DB.gastos.length>gAntes||DB.vales.length>vAntes)await nuvemEnviar();
-  }else{
-   if(nuvem){const gAntes=gastosLocais.length;DB.gastos=unir(gastosLocais,nuvem.gastos);DB.vales=unir(valesLocais,nuvem.vales);
-    DB.pagamentos=unir(pagLocais,nuvem.pagamentos);
-    DB.recibos=Object.assign({},nuvem.recibos||{},recLocais);
-    DB.colaboradores=unir(colLocais,nuvem.colaboradores);
-    DB.marcacoes=Object.assign({},nuvem.marcacoes||{},marcLocais);
-    if(DB.gastos.length>gAntes){localStorage.setItem(CHAVE,JSON.stringify(DB));renderSemana();}}
-   await nuvemEnviar();}
- }catch(e){nuvemStatus("☁️ Não sincronizou ("+e.message+")");}
- finally{nuvemOcupada=false;}}
-function nuvemAgendar(){clearTimeout(nuvemTimer);nuvemTimer=setTimeout(nuvemEnviar,1500);}
+   /* União trouxe item só local (qualquer categoria): reenvia. */
+   if(estavel(copiaParaNuvem())!==estavel(Object.assign({},nuvem)))
+    await enviarInterno();
+  }else if((DB.syncQueue||[]).length||(DB.colaboradores||[]).length){
+   gravarRevisao(0);await enviarInterno();}
+  return{ok:true,mudou,revisao};
+ }catch(e){nuvemStatus("☁️ Não sincronizou ("+e.message+")");return{ok:false};}}
+/* Fila única de sincronização */
+const filaSync=[];let syncRodando=false;
+function enfileirarSync(tipo){
+ return new Promise(resolve=>{
+  const esperando=filaSync.find(j=>j.tipo===tipo);
+  if(esperando){esperando.resolvers.push(resolve);return;}
+  filaSync.push({tipo,resolvers:[resolve]});processarFilaSync();});}
+async function processarFilaSync(){
+ if(syncRodando)return;syncRodando=true;
+ while(filaSync.length){
+  const job=filaSync.shift();let resultado;
+  try{resultado=job.tipo==="enviar"?await enviarInterno()
+    :job.tipo==="sincronizar"?await sincronizarInterno()
+    :await puxarInterno();}
+  catch(e){resultado=job.tipo==="enviar"?false:{ok:false};}
+  job.resolvers.forEach(r=>r(resultado));}
+ syncRodando=false;}
+function nuvemEnviar(){return enfileirarSync("enviar");}
+function nuvemPuxar(){return enfileirarSync("puxar");}
+async function sincronizarInterno(){
+ const p=await puxarInterno();
+ if(!p.ok)return false;
+ if((DB.syncQueue||[]).length)return enviarInterno();
+ return true;}
+function nuvemAgendar(){clearTimeout(nuvemTimer);nuvemTimer=setTimeout(()=>enfileirarSync("enviar"),1500);}
 /* Sincronização automática: baixa o mais novo a cada 15s, ao voltar pra tela e ao reconectar */
 let nuvemAutoTimer=setInterval(()=>{if(!document.hidden)nuvemPuxar().then(()=>{if(fichaAtual)renderFicha(fichaAtual,true);});},15000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)nuvemPuxar();});
 window.addEventListener("online",()=>{nuvemPuxar();});
 async function sincronizarAgora(){nuvemStatus("☁️ Sincronizando...");
- const antes=DB.atualizadoEm||"";
- await nuvemPuxar();
- if((DB.atualizadoEm||"")!==antes)aviso("Dados baixados da nuvem ☁️");
- else{const ok=await nuvemEnviar();aviso(ok?"Sincronizado com a nuvem ☁️":"Não sincronizou. Confira internet e login.",!ok);}
+ const ok=await enfileirarSync("sincronizar");
+ aviso(ok?"Sincronizado com a nuvem ☁️":"Não sincronizou. Confira internet e login.",!ok);
  atualizarTopo();renderHoje();renderColaboradores();renderSemana();
  if(fichaAtual)renderFicha(fichaAtual);}
-function salvar(op){DB.atualizadoEm=new Date().toISOString();if(op)DB.syncQueue.push({op:op,em:DB.atualizadoEm,por:DB.papel});
+function salvar(op){DB.atualizadoEm=new Date().toISOString();if(op)DB.syncQueue.push({id:uid(),op:op,em:DB.atualizadoEm,por:DB.papel});
  try{localStorage.setItem(CHAVE,JSON.stringify(DB));nuvemAgendar();}catch(e){aviso("Espaço cheio no aparelho. Faça backup e apague fotos antigas.",true);}}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -502,7 +585,7 @@ function logoCabecalhoHTML(subtitulo){const logo=logoEmpresa();
 function atualizarTopo(){const _pu=$("papelUsuario");if(_pu){_pu.value=souPatrao()?"patrao":(DB.papel||"encarregado");}const img=$("logoTopo"),nome=$("empresaTopo");if(!img)return;
  const logo=logoEmpresa();img.src=logo||"logo.png";
  img.alt=logo?"Logo de "+(DB.empresa.nome||"empresa"):"Marca Ponto";
- if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v126<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
+ if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v127<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
 
 /* ===== Regras de diária ===== */
 const TIPOS={inteiro:{rotulo:"Dia inteiro",valor:1,classe:"ok"},
