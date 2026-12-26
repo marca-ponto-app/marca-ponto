@@ -451,7 +451,7 @@ function logoCabecalhoHTML(subtitulo){const logo=logoEmpresa();
 function atualizarTopo(){const _pu=$("papelUsuario");if(_pu){_pu.value=souPatrao()?"patrao":(DB.papel||"encarregado");}const img=$("logoTopo"),nome=$("empresaTopo");if(!img)return;
  const logo=logoEmpresa();img.src=logo||"logo.png";
  img.alt=logo?"Logo de "+(DB.empresa.nome||"empresa"):"Marca Ponto";
- if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v90<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
+ if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v91<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
 
 /* ===== Regras de diária ===== */
 const TIPOS={inteiro:{rotulo:"Dia inteiro",valor:1,classe:"ok"},
@@ -690,6 +690,17 @@ function renderFicha(id,semRolar){const jaEstava=fichaAtual===id;fichaAtual=id;d
    <div class="num"><span>🍱 Marmitas no mês</span><b>${mMes}${descMes?" (− "+moeda(descMes)+")":""}</b></div><div class="num"><span>Vale no mês</span><b>${moeda(vMes)}</b></div>
    <div class="num"><span>Total do mês</span><b>${moeda(dMes*c.diaria-vMes-descMes)}</b></div></div>
    <div style="font-size:13px;opacity:.9">${String(dMes).replace(".",",")} × ${moeda(c.diaria)} = ${moeda(dMes*c.diaria)}${vMes?" − "+moeda(vMes)+" de vale":""}${descMes?" − "+moeda(descMes)+" de marmita":""}</div></div>`;})()}
+  ${(()=>{if(typeof comissaoAberta==="undefined"||!comissaoAberta||!DB.comissao||!DB.comissao.itens)return "";
+   const cod=codigoColab(c);
+   const dele=DB.comissao.itens.filter(it=>(it.quem||"").includes("("+cod+")")||(it.quem||"").toLowerCase()===c.nome.toLowerCase());
+   const sem=dele.filter(it=>it.data>=ini&&it.data<=f.fim);
+   const mes=ini.slice(0,7);const doMes=dele.filter(it=>it.data.startsWith(mes));
+   const totSem=sem.reduce((a,it)=>a+num(it.valor),0),totMes=doMes.reduce((a,it)=>a+num(it.valor),0);
+   return `<div class="resumo" style="margin-top:10px"><b>🔒 Comissão dele (${cod})</b>
+   ${dele.length?dele.map(it=>`<p style="margin:6px 0">${fmtData(it.data)} — <b>${moeda(it.valor)}</b> ${esc(it.descricao||"")}</p>`).join(""):`<p style="margin:6px 0;opacity:.9">Nenhuma comissão lançada para ele.</p>`}
+   <div class="nums" style="margin-top:8px"><div class="num"><span>Comissão na semana</span><b>${moeda(totSem)}</b></div>
+   <div class="num"><span>Comissão no mês</span><b>${moeda(totMes)}</b></div>
+   <div class="num"><span>A receber + comissão (semana)</span><b>${moeda(f.liquido+totSem)}</b></div></div></div>`;})()}
   <h3>💵 Vales da semana</h3>
   ${f.vales.length?f.vales.map(v=>`<p>${fmtData(v.data)} — <b>${moeda(v.valor)}</b> ${esc(v.obs||"")}
     <button class="perigo pequeno" onclick="apagarVale('${v.id}')">apagar</button></p>`).join(""):`<p class="muted">Nenhum vale nesta semana.</p>`}
@@ -1028,7 +1039,7 @@ function abrirComissao(){const pin=$("pinComissao").value.trim();
  if(pin.length<4)return aviso("PIN com pelo menos 4 números.",true);
  if(!DB.comissao.pinHash){DB.comissao.pinHash=hashPin(pin);salvar("comissao_pin");comissaoEnviar();}
  else if(DB.comissao.pinHash!==hashPin(pin))return aviso("PIN errado.",true);
- comissaoAberta=true;renderComissao();renderSemana();aviso("Área da comissão aberta. Ela entra no resumo.");}
+ comissaoAberta=true;renderComissao();renderSemana();if(fichaAtual)renderFicha(fichaAtual,true);aviso("Área da comissão aberta. Ela entra no resumo.");}
 function salvarComissao(){const valor=num($("comValor").value);
  if(valor<=0)return aviso("Escreva o valor da comissão.",true);
  let quem=$("comQuem").value.trim();
