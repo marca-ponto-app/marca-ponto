@@ -1,5 +1,5 @@
 /* Marca Ponto — service worker: app abre e funciona sem internet */
-const CACHE = "marca-ponto-v76";
+const CACHE = "marca-ponto-v77";
 const ARQUIVOS = ["./", "index.html", "manifest.json", "logo.png",
   "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 self.addEventListener("install", e => {
