@@ -181,7 +181,7 @@ html,body{overscroll-behavior-y:none}
  <!-- COLABORADORES -->
  <section class="tela" id="tela-colaboradores">
   <div class="duas">
-   <div class="card" id="listaBox"><h2>👷 Colaboradores</h2><div id="listaColaboradores"></div>
+   <div class="card" id="listaBox"><h2>👷 Colaboradores</h2><input id="buscaColab" placeholder="🔎 Pesquisar por nome ou ID (ex.: MP-0001)" oninput="renderColaboradores()" style="margin-bottom:10px"><div id="listaColaboradores"></div>
     <button class="ouro" style="width:100%" onclick="abrirColaborador()">➕ Novo colaborador</button></div>
    <div id="fichaBox"><div class="card"><p class="muted">Toque num colaborador para abrir a ficha dele — separada, só com as diárias dele.</p></div></div>
   </div>
@@ -451,7 +451,7 @@ function logoCabecalhoHTML(subtitulo){const logo=logoEmpresa();
 function atualizarTopo(){const _pu=$("papelUsuario");if(_pu){_pu.value=souPatrao()?"patrao":(DB.papel||"encarregado");}const img=$("logoTopo"),nome=$("empresaTopo");if(!img)return;
  const logo=logoEmpresa();img.src=logo||"logo.png";
  img.alt=logo?"Logo de "+(DB.empresa.nome||"empresa"):"Marca Ponto";
- if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v89<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
+ if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v90<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
 
 /* ===== Regras de diária ===== */
 const TIPOS={inteiro:{rotulo:"Dia inteiro",valor:1,classe:"ok"},
@@ -579,12 +579,14 @@ function apagarMarcacao(){delete DB.marcacoes[marcAtual.colabId+"|"+marcAtual.da
 <script>
 /* ===== Colaboradores e ficha individual ===== */
 function renderColaboradores(){
- $("listaColaboradores").innerHTML=DB.colaboradores.length?DB.colaboradores.map(c=>{
+ const q=(($("buscaColab")||{}).value||"").trim().toLowerCase();
+ const lista=DB.colaboradores.filter(c=>!q||c.nome.toLowerCase().includes(q)||codigoColab(c).toLowerCase().includes(q));
+ $("listaColaboradores").innerHTML=lista.length?lista.map(c=>{
   const f=fechamento(c,semanaAtual);
   return`<div class="pessoa" onclick="renderFicha('${c.id}');document.getElementById('fichaBox').scrollIntoView({behavior:'smooth'})">${avatarHTML(c)}
    <div><div class="nome">${esc(c.nome)} <span style="color:#0b3d91;font-size:13px">${codigoColab(c)}</span></div><div class="sub">${esc(c.funcao||"Colaborador")} · diária ${moeda(c.diaria)}</div></div>
    <span class="selo ok">${String(f.diarias).replace(".",",")} diárias<br>${moeda(f.liquido)}</span></div>`;}).join("")
-  :`<p class="muted">Nenhum colaborador ainda.</p>`;
+  :`<p class="muted">${DB.colaboradores.length?"Nenhum colaborador encontrado nessa pesquisa.":"Nenhum colaborador ainda."}</p>`;
  if(fichaAtual&&DB.colaboradores.some(c=>c.id===fichaAtual))renderFicha(fichaAtual);}
 let fotoTemp="";
 function abrirColaborador(id){const c=DB.colaboradores.find(x=>x.id===id)||{nome:"",cpf:"",endereco:"",telefone:"",pix:"",diaria:"",funcao:"",foto:""};
@@ -1018,8 +1020,7 @@ function renderComissao(){const box=$("comissaoBox");
   <button class="perigo pequeno" onclick="apagarComissao('${it.id}')">apagar</button></p>`).join(""):`<p class="muted">Nenhuma comissão lançada.</p>`}
  <div class="linha"><div><label>Data</label><input type="date" id="comData" value="${hojeISO()}"></div>
  <div><label>Valor (R$)</label><input type="number" step="0.01" min="0" id="comValor"></div></div>
- <label>Quem recebe a comissão</label><select id="comQuem"><option value="">Escolha quem recebe</option>${DB.empresa.encarregado?`<option value="${esc(DB.empresa.encarregado)} (encarregado)">${esc(DB.empresa.encarregado)} (encarregado)</option>`:""}${DB.colaboradores.map(c=>`<option value="${esc(c.nome)} (${codigoColab(c)})">${esc(c.nome)} — ${codigoColab(c)}</option>`).join("")}<option value="__outro">Outra pessoa (escrever abaixo)</option></select>
- <input id="comQuemOutro" placeholder="Nome de quem recebe (se for outra pessoa)" style="margin-top:6px">
+ <label>Quem recebe a comissão (pesquise por nome ou ID)</label><input id="comQuem" list="listaQuemComissao" placeholder="🔎 Nome ou ID, ex.: Fernando ou MP-0001"><datalist id="listaQuemComissao">${DB.empresa.encarregado?`<option value="${esc(DB.empresa.encarregado)} (encarregado)"></option>`:""}${DB.colaboradores.map(c=>`<option value="${esc(c.nome)} (${codigoColab(c)})"></option>`).join("")}</datalist>
  <label>Descrição</label><input id="comDesc" placeholder="Ex.: comissão sobre a metragem da semana">
  <div class="linha"><button class="ouro" onclick="salvarComissao()">Lançar comissão</button>
  <button class="claro" onclick="comissaoAberta=false;renderComissao()">Fechar área</button></div>`;}
@@ -1030,8 +1031,10 @@ function abrirComissao(){const pin=$("pinComissao").value.trim();
  comissaoAberta=true;renderComissao();renderSemana();aviso("Área da comissão aberta. Ela entra no resumo.");}
 function salvarComissao(){const valor=num($("comValor").value);
  if(valor<=0)return aviso("Escreva o valor da comissão.",true);
- let quem=$("comQuem").value;if(quem==="__outro")quem=$("comQuemOutro").value.trim();
- if(!quem)return aviso("Escolha quem recebe a comissão.",true);
+ let quem=$("comQuem").value.trim();
+ const achado=DB.colaboradores.find(c=>quem.toLowerCase()===codigoColab(c).toLowerCase()||quem.toLowerCase()===c.nome.toLowerCase());
+ if(achado)quem=achado.nome+" ("+codigoColab(achado)+")";
+ if(!quem)return aviso("Escreva quem recebe a comissão (nome ou ID).",true);
  DB.comissao.itens.push({id:uid(),data:$("comData").value||hojeISO(),valor,quem,descricao:$("comDesc").value.trim()});
  salvar("comissao");comissaoEnviar();renderComissao();aviso("Comissão lançada.");}
 function apagarComissao(id){DB.comissao.itens=DB.comissao.itens.filter(i=>i.id!==id);salvar("comissao_apagar");comissaoEnviar();renderComissao();}
