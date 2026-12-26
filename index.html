@@ -158,11 +158,11 @@ html,body{overscroll-behavior-y:none}
   <div class="duas">
    <div class="card">
     <h3>🌧️ Dia sem produção</h3>
-    <p class="muted">Chuva, máquina estragada ou outro motivo: a turma foi liberada. Não é falta do colaborador.</p>
+    <p class="muted">Chuva, máquina estragada ou outro motivo. Não é falta do colaborador.</p>
     <label>Motivo</label>
     <select id="paradaMotivo"><option value="">— sem parada —</option><option>Chuva</option><option>Máquina estragada</option><option>Falta de material</option><option>Outro</option></select>
     <div class="linha"><div><label>Parou que hora</label><input type="time" id="paradaHora"></div><div><label>Voltou que hora</label><input type="time" id="paradaHoraFim"></div></div><div class="linha">
-    <div><label>Observação</label><input id="paradaObs" placeholder="Ex.: choveu o dia inteiro"></div></div>
+    <div><label>A turma foi liberada?</label><select id="paradaLiberada"><option value="nao">Não — só pausou e voltou</option><option value="sim">Sim — foi liberada (foi embora)</option></select></div><div><label>Observação</label><input id="paradaObs" placeholder="Ex.: choveu o dia inteiro"></div></div>
     <button onclick="salvarParada()" style="width:100%">Registrar parada do dia</button>
    </div>
    <div class="card">
@@ -470,7 +470,7 @@ function logoCabecalhoHTML(subtitulo){const logo=logoEmpresa();
 function atualizarTopo(){const _pu=$("papelUsuario");if(_pu){_pu.value=souPatrao()?"patrao":(DB.papel||"encarregado");}const img=$("logoTopo"),nome=$("empresaTopo");if(!img)return;
  const logo=logoEmpresa();img.src=logo||"logo.png";
  img.alt=logo?"Logo de "+(DB.empresa.nome||"empresa"):"Marca Ponto";
- if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v113<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
+ if(nome){nome.textContent=DB.empresa.nome||"";nome.style.display=DB.empresa.nome?"block":"none";}const conta=(typeof carregarConta==="function")?carregarConta():null;let el=$("contaTopo");if(!el&&nome){el=document.createElement("div");el.id="contaTopo";el.style.cssText="text-align:center;font-size:12px;opacity:.75;padding:14px 10px 90px";document.querySelector("main").after(el);}if(el){el.innerHTML=conta&&conta.email?"Marca Ponto v114<br>👤 "+esc(conta.email)+'<br><span id="syncStatus">'+esc(localStorage.getItem("mp_sync")||"☁️ Sincronização")+'</span>'+'<br><button onclick="atualizarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;font-size:15px">🔄 Atualizar o aplicativo</button>'+'<br><button onclick="baixarApp()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#0b3d91;color:#fff;font-size:15px">⬇️ Baixar o aplicativo (APK)</button>'+'<br><button onclick="sairConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:1px solid #b32626;background:#fff;color:#b32626;font-size:15px">Sair da conta</button><br><button onclick="excluirConta()" style="margin-top:8px;padding:10px 22px;border-radius:10px;border:none;background:#b32626;color:#fff;font-size:15px">Excluir minha conta</button>':"";}}
 
 /* ===== Regras de diária ===== */
 const TIPOS={inteiro:{rotulo:"Dia inteiro",valor:1,classe:"ok"},
@@ -544,9 +544,9 @@ $("modal").addEventListener("click",e=>{if(e.target.id==="modal")fecharModal();}
 function irHoje(){$("dataDia").value=hojeISO();renderHoje();}
 function renderHoje(){const data=$("dataDia").value||hojeISO();$("dataDia").value=data;
  const parada=DB.paradas[data];
- $("paradaDia").innerHTML=parada?`<p class="selo parada" style="display:block;text-align:left;margin:0 0 12px">🌧️ Sem produção: ${esc(parada.motivo)}${parada.hora?" das "+esc(parada.hora):""}${parada.horaFim?" às "+esc(parada.horaFim):""}${parada.obs?" — "+esc(parada.obs):""} ${parada.horaFim?"(turma voltou a trabalhar)":"(turma liberada)"}</p>`:"";
- const editando=["paradaMotivo","paradaHora","paradaHoraFim","paradaObs","prodMetros","prodServico","prodObs"].includes(document.activeElement&&document.activeElement.id);
- if(!editando){$("paradaMotivo").value=parada?parada.motivo:"";$("paradaHora").value=parada?parada.hora||"":"";$("paradaHoraFim").value=parada?parada.horaFim||"":"";$("paradaObs").value=parada?parada.obs||"":"";
+ $("paradaDia").innerHTML=parada?`<p class="selo parada" style="display:block;text-align:left;margin:0 0 12px">🌧️ Sem produção: ${esc(parada.motivo)}${parada.hora?" das "+esc(parada.hora):""}${parada.horaFim?" às "+esc(parada.horaFim):""}${parada.obs?" — "+esc(parada.obs):""} ${(parada.liberada==="sim"||(!parada.liberada&&!parada.horaFim))?"(turma liberada)":"(turma voltou a trabalhar)"}</p>`:"";
+ const editando=["paradaMotivo","paradaHora","paradaHoraFim","paradaLiberada","paradaObs","prodMetros","prodServico","prodObs"].includes(document.activeElement&&document.activeElement.id);
+ if(!editando){$("paradaMotivo").value=parada?parada.motivo:"";$("paradaHora").value=parada?parada.hora||"":"";$("paradaHoraFim").value=parada?parada.horaFim||"":"";$("paradaLiberada").value=parada?(parada.liberada||(parada.horaFim?"nao":"sim")):"nao";$("paradaObs").value=parada?parada.obs||"":"";
  const prod=DB.producao[data];
  $("prodMetros").value=prod?prod.metros:"";$("prodServico").value=prod?prod.servico||"":"";$("prodObs").value=prod?prod.obs||"":"";}
  $("fotoTurmaBox").innerHTML=DB.fotosTurma[data]?`<img class="foto-turma" src="${DB.fotosTurma[data]}" alt="Foto da turma">`:"";
@@ -559,7 +559,7 @@ function renderHoje(){const data=$("dataDia").value||hojeISO();$("dataDia").valu
    <div><div class="nome">${esc(c.nome)} <span style="color:#0b3d91;font-size:13px">${codigoColab(c)}</span></div><div class="sub">${esc(c.funcao||"Colaborador")} · diária ${moeda(c.diaria)}</div></div>${selo}</div>`;}).join("");}
 function salvarParada(){const data=$("dataDia").value,motivo=$("paradaMotivo").value;
  if(!motivo){delete DB.paradas[data];salvar("parada_remover:"+data);aviso("Parada removida.");}
- else{DB.paradas[data]={motivo,hora:$("paradaHora").value,horaFim:$("paradaHoraFim").value,obs:$("paradaObs").value.trim(),por:(souPatrao()||DB.papel==="patrao")?"Patrão":"Encarregado"};
+ else{DB.paradas[data]={motivo,hora:$("paradaHora").value,horaFim:$("paradaHoraFim").value,liberada:$("paradaLiberada").value,obs:$("paradaObs").value.trim(),por:(souPatrao()||DB.papel==="patrao")?"Patrão":"Encarregado"};
   salvar("parada:"+data);aviso("Dia sem produção registrado: "+motivo);}
  renderHoje();}
 function salvarProducao(){const data=$("dataDia").value;
@@ -992,7 +992,7 @@ function gerarResumo(ini,fim,totDiarias,totLiquido){
   const faltas=DB.colaboradores.filter(c=>{const m=marcacao(c.id,data);return m&&m.tipo==="falta";}).length;
   if(prod)metros+=num(prod.metros);
   let linha=fmtData(data)+": ";
-  if(parada)linha+="sem produção ("+parada.motivo+(parada.hora?", das "+parada.hora:"")+(parada.horaFim?" às "+parada.horaFim:"")+(parada.obs?" — "+parada.obs:"")+") — "+(parada.horaFim?"turma voltou a trabalhar":"turma liberada");
+  if(parada)linha+="sem produção ("+parada.motivo+(parada.hora?", das "+parada.hora:"")+(parada.horaFim?" às "+parada.horaFim:"")+(parada.obs?" — "+parada.obs:"")+") — "+((parada.liberada==="sim"||(!parada.liberada&&!parada.horaFim))?"turma liberada":"turma voltou a trabalhar");
   else linha+=presentes+" colaborador(es) trabalhando"+(faltas?", "+faltas+" falta(s)":"");
   if(prod&&num(prod.metros))linha+=" · produção "+num(prod.metros).toLocaleString("pt-BR")+" m"+(prod.servico?" ("+prod.servico+")":"");
   L.push(linha);}
